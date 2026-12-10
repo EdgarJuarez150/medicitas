@@ -1,15 +1,17 @@
 {
   "expo": {
-    "name": "test0",
-    "slug": "test0",
+    "name": "MediCitas",
+    "slug": "medicitas",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.edgarjuarez.medicitas"
     },
     "android": {
+      "package": "com.edgarjuarez.medicitas",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -20,7 +22,6 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": [
-    ]
+    "plugins": []
   }
 }
