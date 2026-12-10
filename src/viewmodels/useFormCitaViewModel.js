@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { hoy, sumarDias } from '../models/Cita';
+import { validarPaciente } from '../models/Paciente';
 
 export default function useFormCitaViewModel(citasVM, citaId) {
   const original = citaId ? citasVM.buscarCita(citaId) : null;
@@ -13,7 +14,12 @@ export default function useFormCitaViewModel(citasVM, citaId) {
   const [error, setError] = useState('');
   const [listo, setListo] = useState(false);
 
-  const paciente = pacienteId ? citasVM.buscarPaciente(pacienteId) : null;
+  const [verNuevoPaciente, setVerNuevoPaciente] = useState(false);
+  const [nuevoNombre, setNuevoNombre] = useState('');
+  const [nuevoTelefono, setNuevoTelefono] = useState('');
+  const [errorPaciente, setErrorPaciente] = useState('');
+
+  const paciente = pacienteId ? citasVM.buscarPaciente(pacienteId) || null : null;
 
   let sugerencias = [];
   if (busqueda !== '') {
@@ -30,6 +36,29 @@ export default function useFormCitaViewModel(citasVM, citaId) {
 
   function quitarPaciente() {
     setPacienteId(null);
+  }
+
+  function abrirNuevoPaciente() {
+    setNuevoNombre(busqueda);
+    setNuevoTelefono('');
+    setErrorPaciente('');
+    setVerNuevoPaciente(true);
+  }
+
+  function cambiarNuevoTelefono(texto) {
+    setNuevoTelefono(texto.replace(/[^0-9]/g, '').slice(0, 10));
+  }
+
+  function registrarPaciente() {
+    const mensaje = validarPaciente(nuevoNombre, nuevoTelefono, citasVM.pacientes, null);
+    if (mensaje !== '') {
+      setErrorPaciente(mensaje);
+      return;
+    }
+    const nuevo = citasVM.agregarPaciente({ nombre: nuevoNombre.trim(), telefono: nuevoTelefono });
+    setPacienteId(nuevo.id);
+    setBusqueda('');
+    setVerNuevoPaciente(false);
   }
 
   const puedeRetroceder = fecha > hoy();
@@ -76,6 +105,8 @@ export default function useFormCitaViewModel(citasVM, citaId) {
   return {
     editando,
     paciente, busqueda, setBusqueda, sugerencias, elegirPaciente, quitarPaciente,
+    verNuevoPaciente, setVerNuevoPaciente, abrirNuevoPaciente,
+    nuevoNombre, setNuevoNombre, nuevoTelefono, cambiarNuevoTelefono, errorPaciente, registrarPaciente,
     fecha, puedeRetroceder, cambiarFecha,
     hora, elegirHora, estaOcupado,
     motivo, setMotivo,
