@@ -1,18 +1,23 @@
 import { useState } from 'react';
-import { citasIniciales } from '../models/Cita';
-import { pacientesIniciales } from '../models/Paciente';
+import {
+  leerCitas, insertarCita, actualizarCita, borrarCita,
+  leerPacientes, insertarPaciente, actualizarPaciente, borrarPaciente,
+} from '../models/database';
 
 export default function useCitasViewModel() {
-  const [citas, setCitas] = useState(citasIniciales);
-  const [pacientes, setPacientes] = useState(pacientesIniciales);
+  const [citas, setCitas] = useState(() => leerCitas());
+  const [pacientes, setPacientes] = useState(() => leerPacientes());
 
   function agregarCita(datos) {
     const nueva = { ...datos, id: Date.now(), estado: 'pendiente' };
+    insertarCita(nueva);
     setCitas([...citas, nueva]);
   }
 
   function editarCita(id, datos) {
-    setCitas(citas.map((c) => (c.id === id ? { ...c, ...datos } : c)));
+    const editada = { ...buscarCita(id), ...datos };
+    actualizarCita(editada);
+    setCitas(citas.map((c) => (c.id === id ? editada : c)));
   }
 
   function cambiarEstado(id) {
@@ -21,6 +26,7 @@ export default function useCitasViewModel() {
   }
 
   function eliminarCita(id) {
+    borrarCita(id);
     setCitas(citas.filter((c) => c.id !== id));
   }
 
@@ -34,15 +40,19 @@ export default function useCitasViewModel() {
 
   function agregarPaciente(datos) {
     const nuevo = { ...datos, id: Date.now() };
+    insertarPaciente(nuevo);
     setPacientes([...pacientes, nuevo]);
     return nuevo;
   }
 
   function editarPaciente(id, datos) {
-    setPacientes(pacientes.map((p) => (p.id === id ? { ...p, ...datos } : p)));
+    const editado = { ...buscarPaciente(id), ...datos };
+    actualizarPaciente(editado);
+    setPacientes(pacientes.map((p) => (p.id === id ? editado : p)));
   }
 
   function eliminarPaciente(id) {
+    borrarPaciente(id);
     setPacientes(pacientes.filter((p) => p.id !== id));
     setCitas(citas.filter((c) => c.pacienteId !== id));
   }
