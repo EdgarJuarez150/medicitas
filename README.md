@@ -7,7 +7,17 @@ App móvil para administrar las citas de un consultorio pequeño: agenda por doc
 - **Base de datos**: `supabase/esquema.sql`.
 - **Planeación**: [tablero de Azure DevOps](https://dev.azure.com/L23010268/medicitas/_boards).
 
-## Requisitos
+## Descargar la app (Android)
+
+**APK:** https://expo.dev/accounts/edgarra0/projects/medicitas/builds/3378543a-f38c-469e-9660-5dd76add94f8
+
+1. Abre el enlace **desde un celular Android** (o escanea el QR de esa página) y toca **Install**.
+2. Si el celular lo pide, permite **instalar apps de fuentes desconocidas** para el navegador.
+3. Abre **MediCitas** y entra con tu usuario (ver *Primer uso*).
+
+Requisitos: Android 7.0 o superior, conexión a internet y permitir notificaciones (para los recordatorios). El APK no funciona en iPhone; ahí se usa Expo Go (ver abajo). En Android la pantalla de Ubicación no muestra el mapa: el botón **Cómo llegar** abre Google Maps con la ruta.
+
+## Requisitos (para correr el código)
 
 - Node.js 20 o superior.
 - Una cuenta gratis en [supabase.com](https://supabase.com).
@@ -46,7 +56,7 @@ Escanea el código QR con Expo Go.
 2. Crea las cuentas de recepción y de los doctores (con su especialidad, horario y días). La contraseña genérica es `MediCitas2026`; cada persona la cambia la primera vez que entra.
 3. Recepción registra pacientes y agenda citas; el doctor ve solo las suyas y marca la asistencia.
 
-## APK de Android (opcional)
+## Generar un APK nuevo
 
 ```bash
 npm install -g eas-cli
