@@ -31,15 +31,18 @@ export default function LoginView(props) {
         secureTextEntry={!vm.verContrasena}
         autoCapitalize="none"
         left={<TextInput.Icon icon="lock-outline" />}
-        right={<TextInput.Icon icon={vm.verContrasena ? 'eye-off-outline' : 'eye-outline'} onPress={() => vm.setVerContrasena(!vm.verContrasena)} />}
+        right={
+          <TextInput.Icon
+            icon={vm.verContrasena ? 'eye-off-outline' : 'eye-outline'}
+            onPress={() => vm.setVerContrasena(!vm.verContrasena)}
+          />
+        }
         style={styles.input}
       />
 
       <Text style={styles.error}>{vm.error}</Text>
 
-      <Button mode="contained" onPress={vm.entrar}>
-        Entrar
-      </Button>
+      <Button mode="contained" onPress={vm.entrar}>Entrar</Button>
 
       <Text style={styles.prueba}>
         Usuarios de prueba:{'\n'}
@@ -56,6 +59,6 @@ const styles = StyleSheet.create({
   subtitulo: { fontSize: 15, color: colores.textoGris, marginBottom: 10 },
   etiqueta: { fontWeight: 'bold', marginTop: 16, marginBottom: 6 },
   input: { backgroundColor: colores.gris },
-  error: { color: 'red', marginVertical: 10 },
+  error: { color: colores.rojo, marginVertical: 10 },
   prueba: { marginTop: 30, fontSize: 12, color: colores.textoGris },
 });

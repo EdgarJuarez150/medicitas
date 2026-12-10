@@ -5,10 +5,10 @@ import { formatoTelefono } from '../models/Paciente';
 import { colores } from '../theme';
 
 export default function PacientesView(props) {
-  const citasVM = props.citasVM;
+  const pacientes = props.citasVM.pacientes;
   const [busqueda, setBusqueda] = useState('');
 
-  const lista = citasVM.pacientes
+  const lista = pacientes
     .filter((p) => p.nombre.toLowerCase().includes(busqueda.toLowerCase()))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 
@@ -18,7 +18,7 @@ export default function PacientesView(props) {
         <IconButton icon="chevron-left" onPress={props.alRegresar} />
         <Text style={styles.titulo}>Pacientes</Text>
       </View>
-      <Text style={styles.subtitulo}>{citasVM.pacientes.length} pacientes registrados</Text>
+      <Text style={styles.subtitulo}>{pacientes.length} pacientes registrados</Text>
 
       <TextInput
         mode="outlined"
@@ -38,7 +38,7 @@ export default function PacientesView(props) {
       {lista.map((p) => (
         <Pressable key={p.id} style={styles.tarjeta} onPress={() => props.alAbrirPaciente(p.id)}>
           <View style={styles.avatar}>
-            <Text style={styles.iniciales}>{p.nombre.charAt(0)}</Text>
+            <Text style={styles.inicial}>{p.nombre.charAt(0)}</Text>
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.nombre}>{p.nombre}</Text>
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   vacio: { textAlign: 'center', color: colores.textoGris, marginTop: 20 },
   tarjeta: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colores.grisBorde, borderRadius: 10, paddingLeft: 12, marginBottom: 10, gap: 12 },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colores.verdeClaro, alignItems: 'center', justifyContent: 'center' },
-  iniciales: { color: colores.verde, fontWeight: 'bold', fontSize: 16 },
+  inicial: { color: colores.verde, fontWeight: 'bold', fontSize: 16 },
   nombre: { fontWeight: 'bold' },
   telefono: { color: colores.textoGris, fontSize: 13 },
 });

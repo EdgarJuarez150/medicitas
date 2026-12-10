@@ -15,9 +15,8 @@ export function hoy() {
 }
 
 export function sumarDias(fecha, dias) {
-  const partes = fecha.split('-');
-  const nueva = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]) + dias);
-  return aTexto(nueva);
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  return aTexto(new Date(anio, mes - 1, dia + dias));
 }
 
 const nombresDias = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -25,8 +24,8 @@ const nombresMeses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'ju
   'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 export function fechaBonita(fecha) {
-  const partes = fecha.split('-');
-  const f = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const f = new Date(anio, mes - 1, dia);
   return nombresDias[f.getDay()] + ' ' + f.getDate() + ' de ' + nombresMeses[f.getMonth()];
 }
 

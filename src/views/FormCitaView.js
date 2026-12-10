@@ -70,13 +70,7 @@ export default function FormCitaView(props) {
       <Text style={styles.nota}>Los horarios en gris ya están ocupados.</Text>
 
       <Text style={styles.etiqueta}>Motivo de consulta</Text>
-      <TextInput
-        mode="outlined"
-        placeholder="Ej. Consulta general"
-        value={vm.motivo}
-        onChangeText={vm.setMotivo}
-        style={styles.input}
-      />
+      <TextInput mode="outlined" placeholder="Ej. Consulta general" value={vm.motivo} onChangeText={vm.setMotivo} style={styles.input} />
 
       <Text style={styles.error}>{vm.error}</Text>
 
@@ -128,6 +122,7 @@ const styles = StyleSheet.create({
   input: { backgroundColor: colores.gris },
   elegido: { flexDirection: 'row', alignItems: 'center', backgroundColor: colores.gris, borderRadius: 10, paddingLeft: 12 },
   sugerencia: { padding: 12, borderBottomWidth: 1, borderBottomColor: colores.grisBorde },
+  enlace: { color: colores.verde, fontWeight: 'bold', marginTop: 10 },
   selector: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colores.gris, borderRadius: 10 },
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   horario: { width: '22%', paddingVertical: 10, borderRadius: 8, borderWidth: 1.5, borderColor: colores.verde, alignItems: 'center' },
@@ -136,6 +131,5 @@ const styles = StyleSheet.create({
   horaTexto: { color: colores.verde, fontWeight: 'bold' },
   horaOcupada: { color: colores.textoGris, textDecorationLine: 'line-through', fontWeight: 'normal' },
   nota: { fontSize: 12, color: colores.textoGris, marginTop: 6 },
-  error: { color: 'red', marginVertical: 10 },
-  enlace: { color: colores.verde, fontWeight: 'bold', marginTop: 10 },
+  error: { color: colores.rojo, marginVertical: 10 },
 });

@@ -9,6 +9,7 @@ export const colores = {
   textoGris: '#6B7178',
   amarillo: '#FFF2CC',
   amarilloTexto: '#9A6200',
+  rojo: '#B3261E',
 };
 
 export const tema = {

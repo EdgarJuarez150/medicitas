@@ -3,7 +3,7 @@ import { validarPaciente } from '../models/Paciente';
 
 export default function useFormPacienteViewModel(citasVM, pacienteId) {
   const original = pacienteId ? citasVM.buscarPaciente(pacienteId) : null;
-  const editando = original ? true : false;
+  const editando = Boolean(original);
 
   const [nombre, setNombre] = useState(editando ? original.nombre : '');
   const [telefono, setTelefono] = useState(editando ? original.telefono : '');
@@ -23,17 +23,12 @@ export default function useFormPacienteViewModel(citasVM, pacienteId) {
 
   function guardar() {
     const mensaje = validarPaciente(nombre, telefono, citasVM.pacientes, editando ? original.id : null);
-    if (mensaje !== '') {
-      setError(mensaje);
-      return;
-    }
+    if (mensaje !== '') return setError(mensaje);
 
-    const datos = { nombre: nombre.trim(), telefono: telefono };
-    if (editando) {
-      citasVM.editarPaciente(original.id, datos);
-    } else {
-      citasVM.agregarPaciente(datos);
-    }
+    const datos = { nombre: nombre.trim(), telefono };
+    if (editando) citasVM.editarPaciente(original.id, datos);
+    else citasVM.agregarPaciente(datos);
+
     setListo(true);
   }
 
@@ -41,7 +36,6 @@ export default function useFormPacienteViewModel(citasVM, pacienteId) {
 
   return {
     editando, nombre, cambiarNombre, telefono, cambiarTelefono,
-    error, listo, guardar,
-    verEliminar, setVerEliminar, numCitas,
+    error, listo, guardar, verEliminar, setVerEliminar, numCitas,
   };
 }

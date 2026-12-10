@@ -65,8 +65,14 @@ export default function useCitasViewModel() {
     return citas.filter((c) => c.pacienteId === id).length;
   }
 
+  function recargar() {
+    setCitas(leerCitas());
+    setPacientes(leerPacientes());
+  }
+
   return {
     citas, agregarCita, editarCita, cambiarEstado, eliminarCita, buscarCita, horarioOcupado,
     pacientes, agregarPaciente, editarPaciente, eliminarPaciente, buscarPaciente, citasDePaciente,
+    recargar,
   };
 }

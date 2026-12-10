@@ -4,7 +4,7 @@ import { validarPaciente } from '../models/Paciente';
 
 export default function useFormCitaViewModel(citasVM, citaId) {
   const original = citaId ? citasVM.buscarCita(citaId) : null;
-  const editando = original ? true : false;
+  const editando = Boolean(original);
 
   const [pacienteId, setPacienteId] = useState(editando ? original.pacienteId : null);
   const [busqueda, setBusqueda] = useState('');
@@ -21,21 +21,14 @@ export default function useFormCitaViewModel(citasVM, citaId) {
 
   const paciente = pacienteId ? citasVM.buscarPaciente(pacienteId) || null : null;
 
-  let sugerencias = [];
-  if (busqueda !== '') {
-    sugerencias = citasVM.pacientes.filter((p) =>
-      p.nombre.toLowerCase().includes(busqueda.toLowerCase())
-    );
-  }
+  const sugerencias = busqueda === ''
+    ? []
+    : citasVM.pacientes.filter((p) => p.nombre.toLowerCase().includes(busqueda.toLowerCase()));
 
   function elegirPaciente(p) {
     setPacienteId(p.id);
     setBusqueda('');
     setError('');
-  }
-
-  function quitarPaciente() {
-    setPacienteId(null);
   }
 
   function abrirNuevoPaciente() {
@@ -78,39 +71,25 @@ export default function useFormCitaViewModel(citasVM, citaId) {
   }
 
   function guardar() {
-    if (paciente === null) {
-      setError('Selecciona un paciente.');
-      return;
-    }
-    if (hora === null) {
-      setError('Selecciona un horario.');
-      return;
-    }
+    if (paciente === null) return setError('Selecciona un paciente.');
+    if (hora === null) return setError('Selecciona un horario.');
 
-    const datos = {
-      pacienteId: pacienteId,
-      fecha: fecha,
-      hora: hora,
-      motivo: motivo === '' ? 'Consulta general' : motivo,
-    };
+    const datos = { pacienteId, fecha, hora, motivo: motivo === '' ? 'Consulta general' : motivo };
 
-    if (editando) {
-      citasVM.editarCita(original.id, datos);
-    } else {
-      citasVM.agregarCita(datos);
-    }
+    if (editando) citasVM.editarCita(original.id, datos);
+    else citasVM.agregarCita(datos);
+
     setListo(true);
   }
 
   return {
     editando,
-    paciente, busqueda, setBusqueda, sugerencias, elegirPaciente, quitarPaciente,
+    paciente, busqueda, setBusqueda, sugerencias, elegirPaciente, quitarPaciente: () => setPacienteId(null),
     verNuevoPaciente, setVerNuevoPaciente, abrirNuevoPaciente,
     nuevoNombre, setNuevoNombre, nuevoTelefono, cambiarNuevoTelefono, errorPaciente, registrarPaciente,
     fecha, puedeRetroceder, cambiarFecha,
     hora, elegirHora, estaOcupado,
     motivo, setMotivo,
-    error, listo,
-    guardar,
+    error, listo, guardar,
   };
 }

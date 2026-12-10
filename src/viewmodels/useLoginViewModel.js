@@ -22,11 +22,5 @@ export default function useLoginViewModel(alEntrar) {
     }
   }
 
-  return {
-    correo, setCorreo,
-    contrasena, setContrasena,
-    verContrasena, setVerContrasena,
-    error,
-    entrar,
-  };
+  return { correo, setCorreo, contrasena, setContrasena, verContrasena, setVerContrasena, error, entrar };
 }

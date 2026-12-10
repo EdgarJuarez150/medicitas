@@ -10,6 +10,8 @@ import DetalleView from './src/views/DetalleView';
 import FormCitaView from './src/views/FormCitaView';
 import PacientesView from './src/views/PacientesView';
 import FormPacienteView from './src/views/FormPacienteView';
+import UbicacionView from './src/views/UbicacionView';
+import BaseDatosView from './src/views/BaseDatosView';
 
 if (Platform.OS === 'web') {
   const estilo = document.createElement('style');
@@ -54,17 +56,15 @@ export default function App() {
     setPantalla('formPaciente');
   }
 
-  function nuevoPaciente() {
-    setPacienteId(null);
-    setPantalla('formPaciente');
-  }
-
   function eliminarPaciente() {
     setPantalla('pacientes');
     citasVM.eliminarPaciente(pacienteId);
   }
 
+  const irA = (nombre) => () => setPantalla(nombre);
+
   let contenido;
+
   if (usuario === null) {
     contenido = <LoginView alEntrar={setUsuario} />;
   } else if (pantalla === 'detalle') {
@@ -73,33 +73,28 @@ export default function App() {
         citaId={citaId}
         citasVM={citasVM}
         usuario={usuario}
-        alRegresar={() => setPantalla('inicio')}
-        alEditar={() => setPantalla('formulario')}
+        alRegresar={irA('inicio')}
+        alEditar={irA('formulario')}
         alCancelar={cancelarCita}
       />
     );
   } else if (pantalla === 'formulario') {
-    contenido = (
-      <FormCitaView citaId={citaId} citasVM={citasVM} alRegresar={cerrarFormulario} alTerminar={cerrarFormulario} />
-    );
+    contenido = <FormCitaView citaId={citaId} citasVM={citasVM} alRegresar={cerrarFormulario} alTerminar={cerrarFormulario} />;
   } else if (pantalla === 'pacientes') {
     contenido = (
       <PacientesView
         citasVM={citasVM}
-        alRegresar={() => setPantalla('inicio')}
+        alRegresar={irA('inicio')}
         alAbrirPaciente={abrirPaciente}
-        alNuevoPaciente={nuevoPaciente}
+        alNuevoPaciente={() => abrirPaciente(null)}
       />
     );
   } else if (pantalla === 'formPaciente') {
-    contenido = (
-      <FormPacienteView
-        pacienteId={pacienteId}
-        citasVM={citasVM}
-        alRegresar={() => setPantalla('pacientes')}
-        alEliminar={eliminarPaciente}
-      />
-    );
+    contenido = <FormPacienteView pacienteId={pacienteId} citasVM={citasVM} alRegresar={irA('pacientes')} alEliminar={eliminarPaciente} />;
+  } else if (pantalla === 'ubicacion') {
+    contenido = <UbicacionView alRegresar={irA('inicio')} />;
+  } else if (pantalla === 'baseDatos') {
+    contenido = <BaseDatosView citasVM={citasVM} alRegresar={irA('inicio')} />;
   } else {
     contenido = (
       <InicioView
@@ -108,7 +103,9 @@ export default function App() {
         alSalir={salir}
         alAbrirCita={abrirCita}
         alNuevaCita={nuevaCita}
-        alPacientes={() => setPantalla('pacientes')}
+        alPacientes={irA('pacientes')}
+        alUbicacion={irA('ubicacion')}
+        alBaseDatos={irA('baseDatos')}
       />
     );
   }

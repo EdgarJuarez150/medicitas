@@ -23,8 +23,8 @@ db.execSync(`
 
 const conteo = db.getFirstSync('SELECT COUNT(*) AS total FROM pacientes');
 if (conteo.total === 0) {
-  pacientesIniciales.forEach((p) => insertarPaciente(p));
-  citasIniciales.forEach((c) => insertarCita(c));
+  pacientesIniciales.forEach(insertarPaciente);
+  citasIniciales.forEach(insertarCita);
 }
 
 export function leerPacientes() {
@@ -64,4 +64,13 @@ export function actualizarCita(c) {
 
 export function borrarCita(id) {
   db.runSync('DELETE FROM citas WHERE id = ?', [id]);
+}
+
+export function ejecutarSQL(comando) {
+  const texto = comando.trim();
+  if (texto.toUpperCase().startsWith('SELECT')) {
+    return { filas: db.getAllSync(texto) };
+  }
+  const resultado = db.runSync(texto);
+  return { cambios: resultado.changes };
 }

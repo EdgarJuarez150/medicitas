@@ -12,15 +12,11 @@ export function formatoTelefono(telefono) {
 }
 
 export function validarPaciente(nombre, telefono, pacientes, idIgnorar) {
-  if (nombre.trim().length < 3) {
-    return 'Escribe el nombre completo del paciente.';
-  }
-  if (telefono.length !== 10) {
-    return 'El teléfono debe tener 10 dígitos.';
-  }
+  if (nombre.trim().length < 3) return 'Escribe el nombre completo del paciente.';
+  if (telefono.length !== 10) return 'El teléfono debe tener 10 dígitos.';
+
   const repetido = pacientes.some((p) => p.telefono === telefono && p.id !== idIgnorar);
-  if (repetido) {
-    return 'Ya existe un paciente con ese teléfono.';
-  }
+  if (repetido) return 'Ya existe un paciente con ese teléfono.';
+
   return '';
 }

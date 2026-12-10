@@ -15,13 +15,7 @@ export default function FormPacienteView(props) {
       <Text style={styles.ayuda}>Solo se necesita nombre y teléfono.</Text>
 
       <Text style={styles.etiqueta}>Nombre completo</Text>
-      <TextInput
-        mode="outlined"
-        placeholder="Ej. Juan Pérez García"
-        value={vm.nombre}
-        onChangeText={vm.cambiarNombre}
-        style={styles.input}
-      />
+      <TextInput mode="outlined" placeholder="Ej. Juan Pérez García" value={vm.nombre} onChangeText={vm.cambiarNombre} style={styles.input} />
 
       <Text style={styles.etiqueta}>Teléfono</Text>
       <TextInput
@@ -40,7 +34,7 @@ export default function FormPacienteView(props) {
       </Button>
 
       {vm.editando && (
-        <Button mode="outlined" icon="delete" textColor="#B3261E" style={{ marginTop: 10 }} onPress={() => vm.setVerEliminar(true)}>
+        <Button mode="outlined" icon="delete" textColor={colores.rojo} style={{ marginTop: 10 }} onPress={() => vm.setVerEliminar(true)}>
           Eliminar paciente
         </Button>
       )}
@@ -67,7 +61,7 @@ export default function FormPacienteView(props) {
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => vm.setVerEliminar(false)}>No, volver</Button>
-            <Button textColor="#B3261E" onPress={props.alEliminar}>Sí, eliminar</Button>
+            <Button textColor={colores.rojo} onPress={props.alEliminar}>Sí, eliminar</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
@@ -83,5 +77,5 @@ const styles = StyleSheet.create({
   ayuda: { color: colores.textoGris, marginLeft: 12 },
   etiqueta: { fontWeight: 'bold', marginTop: 16, marginBottom: 6 },
   input: { backgroundColor: colores.gris },
-  error: { color: 'red', marginVertical: 10 },
+  error: { color: colores.rojo, marginVertical: 10 },
 });
