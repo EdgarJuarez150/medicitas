@@ -11,7 +11,6 @@ import FormCitaView from './src/views/FormCitaView';
 import PacientesView from './src/views/PacientesView';
 import FormPacienteView from './src/views/FormPacienteView';
 import UbicacionView from './src/views/UbicacionView';
-import BaseDatosView from './src/views/BaseDatosView';
 
 if (Platform.OS === 'web') {
   const estilo = document.createElement('style');
@@ -46,19 +45,9 @@ export default function App() {
     setPantalla(citaId ? 'detalle' : 'inicio');
   }
 
-  function cancelarCita() {
-    setPantalla('inicio');
-    citasVM.eliminarCita(citaId);
-  }
-
   function abrirPaciente(id) {
     setPacienteId(id);
     setPantalla('formPaciente');
-  }
-
-  function eliminarPaciente() {
-    setPantalla('pacientes');
-    citasVM.eliminarPaciente(pacienteId);
   }
 
   const irA = (nombre) => () => setPantalla(nombre);
@@ -75,7 +64,6 @@ export default function App() {
         usuario={usuario}
         alRegresar={irA('inicio')}
         alEditar={irA('formulario')}
-        alCancelar={cancelarCita}
       />
     );
   } else if (pantalla === 'formulario') {
@@ -90,11 +78,9 @@ export default function App() {
       />
     );
   } else if (pantalla === 'formPaciente') {
-    contenido = <FormPacienteView pacienteId={pacienteId} citasVM={citasVM} alRegresar={irA('pacientes')} alEliminar={eliminarPaciente} />;
+    contenido = <FormPacienteView pacienteId={pacienteId} citasVM={citasVM} alRegresar={irA('pacientes')} />;
   } else if (pantalla === 'ubicacion') {
     contenido = <UbicacionView alRegresar={irA('inicio')} />;
-  } else if (pantalla === 'baseDatos') {
-    contenido = <BaseDatosView citasVM={citasVM} alRegresar={irA('inicio')} />;
   } else {
     contenido = (
       <InicioView
@@ -105,7 +91,6 @@ export default function App() {
         alNuevaCita={nuevaCita}
         alPacientes={irA('pacientes')}
         alUbicacion={irA('ubicacion')}
-        alBaseDatos={irA('baseDatos')}
       />
     );
   }

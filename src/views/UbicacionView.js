@@ -1,7 +1,8 @@
 import { View, ScrollView, StyleSheet } from 'react-native';
-import { Text, Button, IconButton } from 'react-native-paper';
+import { Text, Button } from 'react-native-paper';
 import MapView, { Marker } from 'react-native-maps';
 import useUbicacionViewModel from '../viewmodels/useUbicacionViewModel';
+import Encabezado from '../components/Encabezado';
 import { colores } from '../theme';
 
 export default function UbicacionView(props) {
@@ -10,10 +11,7 @@ export default function UbicacionView(props) {
 
   return (
     <ScrollView style={styles.fondo} contentContainerStyle={styles.contenedor}>
-      <View style={styles.encabezado}>
-        <IconButton icon="chevron-left" onPress={props.alRegresar} />
-        <Text style={styles.titulo}>Ubicación</Text>
-      </View>
+      <Encabezado titulo="Ubicación" alRegresar={props.alRegresar} />
 
       <View style={styles.marcoMapa}>
         <MapView
@@ -50,8 +48,6 @@ export default function UbicacionView(props) {
 const styles = StyleSheet.create({
   fondo: { backgroundColor: colores.blanco },
   contenedor: { padding: 24, paddingTop: 50, paddingBottom: 40 },
-  encabezado: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  titulo: { fontSize: 22, fontWeight: 'bold', color: colores.verde },
   marcoMapa: { height: 320, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: colores.grisBorde },
   mapa: { flex: 1 },
   tarjeta: { backgroundColor: colores.gris, borderRadius: 12, padding: 16, marginVertical: 16 },

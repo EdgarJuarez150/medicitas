@@ -9,6 +9,9 @@ export const colores = {
   textoGris: '#6B7178',
   amarillo: '#FFF2CC',
   amarilloTexto: '#9A6200',
+  azulClaro: '#E3EEFB',
+  azul: '#1E5AA8',
+  rojoClaro: '#FCE4E2',
   rojo: '#B3261E',
 };
 
