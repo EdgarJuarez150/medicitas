@@ -4,6 +4,7 @@
 // QUÉ HACE: pantalla de inicio de sesión (correo, contraseña y botón Entrar).
 // USA:
 //   - src/viewmodels/useLoginViewModel.js → toda la lógica del login
+//     (que cifra con src/models/Usuario.js y busca en src/models/database.js)
 //   - src/theme.js                        → colores
 // LA MUESTRA:
 //   - App.js cuando no hay usuario (usuario === null).
@@ -32,6 +33,7 @@ export default function LoginView(props) {
         value={vm.correo}
         onChangeText={vm.setCorreo}
         autoCapitalize="none"
+        keyboardType="email-address"
         left={<TextInput.Icon icon="email-outline" />}
         style={styles.input}
       />
@@ -57,14 +59,11 @@ export default function LoginView(props) {
 
       <Text style={styles.error}>{vm.error}</Text>
 
-      {/* → Llama a entrar() de useLoginViewModel.js, que revisa en src/models/Usuario.js */}
-      <Button mode="contained" onPress={vm.entrar}>Entrar</Button>
-
-      <Text style={styles.prueba}>
-        Usuarios de prueba:{'\n'}
-        recepcion@medicitas.com / recepcion123{'\n'}
-        doctor@medicitas.com / doctor123
-      </Text>
+      {/* → Llama a entrar() de useLoginViewModel.js, que cifra la contraseña y la busca en la BD.
+          "loading" muestra un círculo girando mientras revisa. */}
+      <Button mode="contained" onPress={vm.entrar} loading={vm.cargando} disabled={vm.cargando}>
+        Entrar
+      </Button>
     </View>
   );
 }
@@ -76,5 +75,4 @@ const styles = StyleSheet.create({
   etiqueta: { fontWeight: 'bold', marginTop: 16, marginBottom: 6 },
   input: { backgroundColor: colores.gris },
   error: { color: colores.rojo, marginVertical: 10 },
-  prueba: { marginTop: 30, fontSize: 12, color: colores.textoGris },
 });

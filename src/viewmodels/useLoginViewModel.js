@@ -3,15 +3,17 @@
 // CAPA: VIEWMODEL (lógica)
 // QUÉ HACE: guarda lo que se escribe en el login y revisa si los datos son correctos.
 // USA:
-//   - src/models/Usuario.js → buscarUsuario() para comprobar correo y contraseña
+//   - src/models/Usuario.js  → cifrar() convierte la contraseña en su huella SHA-256
+//   - src/models/database.js → buscarUsuario() busca en la tabla "usuarios"
 // LO USA:
 //   - src/views/LoginView.js → lo crea y le pasa "alEntrar" (que viene de App.js)
-// FLUJO: LoginView (botón Entrar) → entrar() → Usuario.js → si es correcto,
-//        alEntrar(usuario) avisa a App.js para que cambie a la pantalla de inicio.
+// FLUJO: LoginView (botón Entrar) → entrar() → cifrar() → buscarUsuario() en la BD
+//        → si es correcto, alEntrar(usuario) avisa a App.js para abrir Inicio.
 // =====================================================================
 
 import { useState } from 'react';
-import { buscarUsuario } from '../models/Usuario';
+import { cifrar } from '../models/Usuario';
+import { buscarUsuario } from '../models/database';
 
 export default function useLoginViewModel(alEntrar) {
   // Lo que el usuario escribe y lo que se muestra en pantalla
@@ -19,24 +21,32 @@ export default function useLoginViewModel(alEntrar) {
   const [contrasena, setContrasena] = useState('');
   const [verContrasena, setVerContrasena] = useState(false); // ojo para ver/ocultar la contraseña
   const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);           // el botón muestra un círculo girando
 
-  // Se ejecuta al presionar "Entrar" en src/views/LoginView.js
-  function entrar() {
+  // Se ejecuta al presionar "Entrar" en src/views/LoginView.js.
+  // Es async porque cifrar la contraseña toma un momento.
+  async function entrar() {
     if (correo === '' || contrasena === '') {
       setError('Escribe tu correo y contraseña.');
       return;
     }
 
-    // → Llama a src/models/Usuario.js para buscar al usuario
-    const usuario = buscarUsuario(correo, contrasena);
+    setCargando(true);
+    try {
+      // IMPORTANTE: se compara la huella cifrada, nunca la contraseña escrita
+      const huella = await cifrar(contrasena);       // → src/models/Usuario.js
+      const usuario = buscarUsuario(correo, huella); // → src/models/database.js
 
-    if (usuario) {
-      alEntrar(usuario); // → Envía el usuario a App.js (setUsuario), que abre la pantalla de inicio
-    } else {
+      if (usuario) {
+        alEntrar(usuario); // → Envía el usuario a App.js (setUsuario), que abre Inicio
+        return;
+      }
       setError('Correo o contraseña incorrectos.');
+    } catch (e) {
+      setError('No se pudo iniciar sesión. Intenta de nuevo.');
     }
+    setCargando(false);
   }
 
-  // Todo lo que la vista puede usar
-  return { correo, setCorreo, contrasena, setContrasena, verContrasena, setVerContrasena, error, entrar };
+  return { correo, setCorreo, contrasena, setContrasena, verContrasena, setVerContrasena, error, cargando, entrar };
 }
