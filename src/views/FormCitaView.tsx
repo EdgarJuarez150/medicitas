@@ -2,9 +2,10 @@ import { View, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Text, TextInput, Button, IconButton, Dialog, Portal } from 'react-native-paper';
 import useFormCitaViewModel from '../viewmodels/useFormCitaViewModel';
 import Encabezado from '../components/Encabezado';
-import { horarios, fechaBonita } from '../models/Cita';
+import { fechaBonita } from '../models/Cita';
 import { colores } from '../theme';
 import { CitasVM } from '../viewmodels/useCitasViewModel';
+import Opcion from '../components/Opcion';
 
 interface Props {
   citaId: number | null;
@@ -47,6 +48,13 @@ export default function FormCitaView(props: Props) {
         </View>
       )}
 
+      <Text style={styles.etiqueta}>Doctor</Text>
+      <View style={styles.chips}>
+        {vm.doctores.map((d) => (
+          <Opcion key={d.id} seleccionada={vm.doctor?.id === d.id} onPress={() => vm.elegirDoctor(d.id)}>{d.nombre}</Opcion>
+        ))}
+      </View>
+
       <Text style={styles.etiqueta}>Fecha</Text>
       <View style={styles.selector}>
         <IconButton icon="chevron-left" disabled={!vm.puedeRetroceder} onPress={() => vm.cambiarFecha(-1)} />
@@ -54,9 +62,11 @@ export default function FormCitaView(props: Props) {
         <IconButton icon="chevron-right" onPress={() => vm.cambiarFecha(1)} />
       </View>
 
+      {!vm.atiende && vm.doctor && <Text style={styles.error}>{vm.doctor.nombre} no atiende este día.</Text>}
+
       <Text style={styles.etiqueta}>Horario</Text>
       <View style={styles.rejilla}>
-        {horarios.map((h) => {
+        {vm.horarios.map((h) => {
           const ocupado = vm.noDisponible(h);
           const elegido = vm.hora === h;
           return (
@@ -73,14 +83,14 @@ export default function FormCitaView(props: Props) {
           );
         })}
       </View>
-      <Text style={styles.nota}>Los horarios en gris ya están ocupados o ya pasaron.</Text>
+      <Text style={styles.nota}>Los horarios en gris ya están ocupados para ese doctor o ya pasaron.</Text>
 
       <Text style={styles.etiqueta}>Motivo de consulta</Text>
       <TextInput mode="outlined" placeholder="Ej. Consulta general" value={vm.motivo} onChangeText={vm.setMotivo} style={styles.input} />
 
       <Text style={styles.error}>{vm.error}</Text>
 
-      <Button mode="contained" onPress={vm.guardar}>
+      <Button mode="contained" onPress={vm.guardar} loading={vm.guardando} disabled={vm.guardando}>
         {vm.editando ? 'Guardar cambios' : 'Guardar cita'}
       </Button>
 
@@ -128,6 +138,7 @@ const styles = StyleSheet.create({
   sugerencia: { padding: 12, borderBottomWidth: 1, borderBottomColor: colores.grisBorde },
   enlace: { color: colores.verde, fontWeight: 'bold', marginTop: 10 },
   selector: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colores.gris, borderRadius: 10 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   horario: { width: '22%', paddingVertical: 10, borderRadius: 8, borderWidth: 1.5, borderColor: colores.verde, alignItems: 'center' },
   horarioElegido: { backgroundColor: colores.verde },

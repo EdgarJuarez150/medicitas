@@ -7,7 +7,7 @@ import { fechaBonita, Cita } from '../models/Cita';
 import { CitasVM } from '../viewmodels/useCitasViewModel';
 import { colores } from '../theme';
 
-function ListaCitas({ titulo, citas }: { titulo: string; citas: Cita[] }) {
+function ListaCitas({ titulo, citas, doctor }: { titulo: string; citas: Cita[]; doctor: (id: number) => string }) {
   return (
     <View style={styles.seccion}>
       <Text style={styles.etiqueta}>{titulo} · {citas.length}</Text>
@@ -16,7 +16,7 @@ function ListaCitas({ titulo, citas }: { titulo: string; citas: Cita[] }) {
         <View key={c.id} style={styles.cita}>
           <View style={{ flex: 1 }}>
             <Text style={styles.citaFecha}>{fechaBonita(c.fecha)} · {c.hora}</Text>
-            <Text style={styles.citaMotivo}>{c.motivo}</Text>
+            <Text style={styles.citaMotivo}>{c.motivo} · {doctor(c.doctor_id)}</Text>
           </View>
           <EtiquetaEstado estado={c.estado} />
         </View>
@@ -34,8 +34,8 @@ interface Props {
 export default function FormPacienteView(props: Props) {
   const vm = useFormPacienteViewModel(props.citasVM, props.pacienteId);
 
-  function confirmarEliminar() {
-    if (vm.eliminar()) props.alRegresar();
+  async function confirmarEliminar() {
+    if (await vm.eliminar()) props.alRegresar();
   }
 
   return (
@@ -44,7 +44,7 @@ export default function FormPacienteView(props: Props) {
       <Text style={styles.ayuda}>Solo se necesita nombre y teléfono.</Text>
 
       <Text style={styles.etiqueta}>Nombre completo</Text>
-      <TextInput mode="outlined" placeholder="Ej. Juan Pérez García" value={vm.nombre} onChangeText={vm.cambiarNombre} style={styles.input} />
+      <TextInput mode="outlined" placeholder="Ej. Juan Pérez García" value={vm.nombre} onChangeText={vm.setNombre} style={styles.input} />
 
       <Text style={styles.etiqueta}>Teléfono</Text>
       <TextInput
@@ -58,14 +58,14 @@ export default function FormPacienteView(props: Props) {
 
       <Text style={styles.error}>{vm.error}</Text>
 
-      <Button mode="contained" onPress={vm.guardar}>
+      <Button mode="contained" onPress={vm.guardar} loading={vm.guardando} disabled={vm.guardando}>
         {vm.editando ? 'Guardar cambios' : 'Guardar paciente'}
       </Button>
 
       {vm.editando && (
         <>
-          <ListaCitas titulo="Próximas citas" citas={vm.proximas} />
-          <ListaCitas titulo="Citas anteriores" citas={vm.anteriores} />
+          <ListaCitas titulo="Próximas citas" citas={vm.proximas} doctor={vm.nombreDoctor} />
+          <ListaCitas titulo="Citas anteriores" citas={vm.anteriores} doctor={vm.nombreDoctor} />
           <Button mode="outlined" icon="delete" textColor={colores.rojo} style={{ marginTop: 20 }} onPress={() => vm.setVerEliminar(true)}>
             Eliminar paciente
           </Button>
