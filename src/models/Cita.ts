@@ -1,19 +1,18 @@
+import { Doctor, listaDias } from './Doctor';
+
 export type Estado = 'pendiente' | 'confirmada' | 'atendida' | 'no_asistio';
 
 export interface Cita {
   id: number;
-  pacienteId: number;
+  paciente_id: number;
+  doctor_id: number;
   fecha: string;
   hora: string;
   motivo: string;
   estado: Estado;
+  creado_en: string;
+  actualizado_en: string;
 }
-
-export const horarios: string[] = [
-  '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
-  '12:00', '12:30', '13:00', '13:30', '14:00', '14:30',
-  '15:00', '15:30', '16:00', '16:30', '17:00', '17:30',
-];
 
 export const nombresEstado: Record<Estado, string> = {
   pendiente: 'Pendiente',
@@ -42,6 +41,11 @@ export function sumarDias(fecha: string, dias: number): string {
   return aTexto(new Date(anio, mes - 1, dia + dias));
 }
 
+export function diaSemana(fecha: string): number {
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  return new Date(anio, mes - 1, dia).getDay();
+}
+
 export function fechaHora(cita: Cita): Date {
   const [anio, mes, dia] = cita.fecha.split('-').map(Number);
   const [hora, minuto] = cita.hora.split(':').map(Number);
@@ -53,17 +57,19 @@ const nombresMeses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'ju
   'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 export function fechaBonita(fecha: string): string {
-  const [anio, mes, dia] = fecha.split('-').map(Number);
-  const f = new Date(anio, mes - 1, dia);
+  const f = new Date(Number(fecha.slice(0, 4)), Number(fecha.slice(5, 7)) - 1, Number(fecha.slice(8, 10)));
   return nombresDias[f.getDay()] + ' ' + f.getDate() + ' de ' + nombresMeses[f.getMonth()];
 }
 
-export const citasIniciales: Cita[] = [
-  { id: 1, pacienteId: 1, fecha: sumarDias(hoy(), -1), hora: '09:00', motivo: 'Consulta general', estado: 'atendida' },
-  { id: 2, pacienteId: 4, fecha: sumarDias(hoy(), -1), hora: '10:00', motivo: 'Dolor de garganta', estado: 'no_asistio' },
-  { id: 3, pacienteId: 1, fecha: hoy(), hora: '09:00', motivo: 'Revisión de resultados', estado: 'confirmada' },
-  { id: 4, pacienteId: 6, fecha: hoy(), hora: '11:30', motivo: 'Revisión de estudio', estado: 'confirmada' },
-  { id: 5, pacienteId: 3, fecha: hoy(), hora: '12:30', motivo: 'Control de presión', estado: 'pendiente' },
-  { id: 6, pacienteId: 5, fecha: hoy(), hora: '16:00', motivo: 'Consulta general', estado: 'pendiente' },
-  { id: 7, pacienteId: 2, fecha: sumarDias(hoy(), 1), hora: '10:00', motivo: 'Consulta general', estado: 'pendiente' },
-];
+export function horariosDeDoctor(doctor: Doctor): string[] {
+  const aMinutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+  const lista: string[] = [];
+  for (let m = aMinutos(doctor.hora_inicio); m < aMinutos(doctor.hora_fin); m += 30) {
+    lista.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
+  }
+  return lista;
+}
+
+export function atiendeEseDia(doctor: Doctor, fecha: string): boolean {
+  return listaDias(doctor.dias).includes(diaSemana(fecha));
+}

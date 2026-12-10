@@ -1,126 +1,108 @@
-import { useState } from 'react';
-import {
-  leerCitas, insertarCita, actualizarCita, borrarCita,
-  leerPacientes, insertarPaciente, actualizarPaciente, borrarPaciente, traducirError,
-} from '../models/database';
+import { useEffect, useState } from 'react';
+import * as bd from '../models/database';
 import { programarRecordatorio, cancelarRecordatorio } from '../models/Notificaciones';
 import { Cita, Estado } from '../models/Cita';
 import { Paciente } from '../models/Paciente';
+import { Doctor } from '../models/Doctor';
+import { Usuario } from '../models/Usuario';
 
-export type DatosCita = Omit<Cita, 'id' | 'estado'>;
-export type DatosPaciente = Omit<Paciente, 'id'>;
+export default function useCitasViewModel(usuario: Usuario | null) {
+  const [citas, setCitas] = useState<Cita[]>([]);
+  const [pacientes, setPacientes] = useState<Paciente[]>([]);
+  const [doctores, setDoctores] = useState<Doctor[]>([]);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState('');
 
-export default function useCitasViewModel() {
-  const [citas, setCitas] = useState<Cita[]>(() => leerCitas());
-  const [pacientes, setPacientes] = useState<Paciente[]>(() => leerPacientes());
-
-  function agregarCita(datos: DatosCita): string {
-    const nueva: Cita = { ...datos, id: Date.now(), estado: 'pendiente' };
+  async function recargar(): Promise<void> {
     try {
-      insertarCita(nueva);
+      const [c, p, d] = await Promise.all([bd.leerCitas(), bd.leerPacientes(), bd.leerDoctores()]);
+      setCitas(c);
+      setPacientes(p);
+      setDoctores(d);
+      setError('');
     } catch (e) {
-      return traducirError(e);
+      setError(e instanceof Error ? e.message : 'No se pudieron cargar los datos.');
     }
-    setCitas([...citas, nueva]);
-    return '';
+    setCargando(false);
   }
 
-  function editarCita(id: number, datos: Partial<Cita>): string {
-    const actual = buscarCita(id);
-    if (!actual) return 'La cita ya no existe.';
-    const editada: Cita = { ...actual, ...datos };
-    try {
-      actualizarCita(editada);
-    } catch (e) {
-      return traducirError(e);
+  useEffect(() => {
+    if (!usuario) {
+      setCitas([]); setPacientes([]); setDoctores([]);
+      return;
     }
-    setCitas(citas.map((c) => (c.id === id ? editada : c)));
-    if (editada.estado === 'confirmada') programarRecordatorio(editada, buscarPaciente(editada.pacienteId));
-    return '';
+    setCargando(true);
+    recargar();
+    return bd.escucharCambios(recargar);
+  }, [usuario?.id]);
+
+  async function guardar(operacion: Promise<string>): Promise<string> {
+    const mensaje = await operacion;
+    if (mensaje === '') await recargar();
+    return mensaje;
+  }
+
+  const nombres = (c: Cita) => [buscarPaciente(c.paciente_id)?.nombre ?? 'Paciente', buscarDoctor(c.doctor_id)?.nombre ?? ''] as const;
+
+  const agregarCita = (c: bd.NuevaCita) => guardar(bd.insertarCita(c));
+
+  async function editarCita(id: number, c: bd.NuevaCita): Promise<string> {
+    const mensaje = await guardar(bd.actualizarCita(id, c));
+    const actual = buscarCita(id);
+    if (mensaje === '' && actual?.estado === 'confirmada') {
+      const editada = { ...actual, ...c };
+      programarRecordatorio(editada, ...nombres(editada));
+    }
+    return mensaje;
   }
 
   async function cambiarEstado(id: number, estado: Estado): Promise<string> {
-    const actual = buscarCita(id);
-    if (!actual) return 'La cita ya no existe.';
-    const cita: Cita = { ...actual, estado };
-    try {
-      actualizarCita(cita);
-    } catch (e) {
-      return traducirError(e);
-    }
-    setCitas(citas.map((c) => (c.id === id ? cita : c)));
-
-    if (estado === 'confirmada') return programarRecordatorio(cita, buscarPaciente(cita.pacienteId));
+    const mensaje = await guardar(bd.actualizarCita(id, { estado }));
+    const cita = buscarCita(id);
+    if (mensaje !== '' || !cita) return mensaje;
+    if (estado === 'confirmada') return programarRecordatorio({ ...cita, estado }, ...nombres(cita));
     cancelarRecordatorio(id);
     return '';
   }
 
-  function eliminarCita(id: number): string {
-    try {
-      borrarCita(id);
-    } catch (e) {
-      return traducirError(e);
-    }
-    cancelarRecordatorio(id);
-    setCitas(citas.filter((c) => c.id !== id));
-    return '';
+  async function eliminarCita(id: number): Promise<string> {
+    const mensaje = await guardar(bd.borrarCita(id));
+    if (mensaje === '') cancelarRecordatorio(id);
+    return mensaje;
   }
 
-  function buscarCita(id: number | null): Cita | undefined {
-    return citas.find((c) => c.id === id);
+  async function agregarPaciente(p: bd.NuevoPaciente) {
+    const resultado = await bd.insertarPaciente(p);
+    if (resultado.error === '') await recargar();
+    return resultado;
+  }
+  const editarPaciente = (id: number, p: bd.NuevoPaciente) => guardar(bd.actualizarPaciente(id, p));
+
+  async function eliminarPaciente(id: number): Promise<string> {
+    const suyas = citasDePaciente(id);
+    const mensaje = await guardar(bd.borrarPaciente(id));
+    if (mensaje === '') suyas.forEach((c) => cancelarRecordatorio(c.id));
+    return mensaje;
   }
 
-  function horarioOcupado(fecha: string, hora: string, idIgnorar: number | null): boolean {
-    return citas.some((c) => c.fecha === fecha && c.hora === hora && c.id !== idIgnorar);
-  }
+  const editarDoctor = (id: number, d: bd.DatosDoctor) => guardar(bd.actualizarDoctor(id, d));
 
-  function agregarPaciente(datos: DatosPaciente): { error: string; paciente: Paciente | null } {
-    const nuevo: Paciente = { ...datos, id: Date.now() };
-    try {
-      insertarPaciente(nuevo);
-    } catch (e) {
-      return { error: traducirError(e), paciente: null };
-    }
-    setPacientes([...pacientes, nuevo]);
-    return { error: '', paciente: nuevo };
-  }
+  const marcarAsistencia = (id: number, estado: 'atendida' | 'no_asistio') => guardar(bd.marcarAsistencia(id, estado));
 
-  function editarPaciente(id: number, datos: DatosPaciente): string {
-    const actual = buscarPaciente(id);
-    if (!actual) return 'El paciente ya no existe.';
-    const editado: Paciente = { ...actual, ...datos };
-    try {
-      actualizarPaciente(editado);
-    } catch (e) {
-      return traducirError(e);
-    }
-    setPacientes(pacientes.map((p) => (p.id === id ? editado : p)));
-    return '';
-  }
+  const buscarCita = (id: number | null) => citas.find((c) => c.id === id);
+  const buscarPaciente = (id: number | null) => pacientes.find((p) => p.id === id);
+  const buscarDoctor = (id: number | null) => doctores.find((d) => d.id === id);
+  const citasDePaciente = (id: number) => citas.filter((c) => c.paciente_id === id);
 
-  function eliminarPaciente(id: number): string {
-    try {
-      borrarPaciente(id);
-    } catch (e) {
-      return traducirError(e);
-    }
-    citasDePaciente(id).forEach((c) => cancelarRecordatorio(c.id));
-    setPacientes(pacientes.filter((p) => p.id !== id));
-    setCitas(citas.filter((c) => c.pacienteId !== id));
-    return '';
-  }
-
-  function buscarPaciente(id: number | null): Paciente | undefined {
-    return pacientes.find((p) => p.id === id);
-  }
-
-  function citasDePaciente(id: number): Cita[] {
-    return citas.filter((c) => c.pacienteId === id);
-  }
+  const horarioOcupado = (doctorId: number, fecha: string, hora: string, idIgnorar: number | null) =>
+    citas.some((c) => c.doctor_id === doctorId && c.fecha === fecha && c.hora === hora && c.id !== idIgnorar);
 
   return {
-    citas, agregarCita, editarCita, cambiarEstado, eliminarCita, buscarCita, horarioOcupado,
-    pacientes, agregarPaciente, editarPaciente, eliminarPaciente, buscarPaciente, citasDePaciente,
+    citas, pacientes, doctores, cargando, error, recargar,
+    agregarCita, editarCita, cambiarEstado, eliminarCita,
+    agregarPaciente, editarPaciente, eliminarPaciente,
+    editarDoctor, marcarAsistencia,
+    buscarCita, buscarPaciente, buscarDoctor, citasDePaciente, horarioOcupado,
   };
 }
 
