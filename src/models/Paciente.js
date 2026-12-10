@@ -30,6 +30,8 @@ export function formatoTelefono(telefono) {
 // Regresa el mensaje de error, o '' (texto vacío) si todo está bien.
 // "pacientes" es la lista actual (viene de src/viewmodels/useCitasViewModel.js)
 // "idIgnorar" sirve para que al EDITAR no se compare el paciente consigo mismo.
+// La BD (src/models/database.js) revisa lo mismo con CHECK y UNIQUE como segunda protección;
+// aquí se revisa antes para mostrar un mensaje claro sin llegar a la BD.
 export function validarPaciente(nombre, telefono, pacientes, idIgnorar) {
   if (nombre.trim().length < 3) return 'Escribe el nombre completo del paciente.';
   if (telefono.length !== 10) return 'El teléfono debe tener 10 dígitos.';

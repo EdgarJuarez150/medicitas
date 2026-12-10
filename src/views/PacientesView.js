@@ -4,6 +4,7 @@
 // QUÉ HACE: lista de pacientes con buscador (solo recepción).
 // USA:
 //   - src/models/Paciente.js → formatoTelefono()
+//   - src/components/Encabezado.js → flecha de regresar y título
 //   - src/theme.js           → colores
 // RECIBE DE App.js (props):
 //   - citasVM → lista de pacientes (src/viewmodels/useCitasViewModel.js)
@@ -16,6 +17,7 @@ import { useState } from 'react';
 import { View, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Text, Button, IconButton, TextInput } from 'react-native-paper';
 import { formatoTelefono } from '../models/Paciente';
+import Encabezado from '../components/Encabezado';
 import { colores } from '../theme';
 
 export default function PacientesView(props) {
@@ -29,10 +31,7 @@ export default function PacientesView(props) {
 
   return (
     <ScrollView style={styles.fondo} contentContainerStyle={styles.contenedor}>
-      <View style={styles.encabezado}>
-        <IconButton icon="chevron-left" onPress={props.alRegresar} />
-        <Text style={styles.titulo}>Pacientes</Text>
-      </View>
+      <Encabezado titulo="Pacientes" alRegresar={props.alRegresar} />
       <Text style={styles.subtitulo}>{pacientes.length} pacientes registrados</Text>
 
       <TextInput
@@ -71,8 +70,6 @@ export default function PacientesView(props) {
 const styles = StyleSheet.create({
   fondo: { backgroundColor: colores.blanco },
   contenedor: { padding: 24, paddingTop: 50 },
-  encabezado: { flexDirection: 'row', alignItems: 'center' },
-  titulo: { fontSize: 22, fontWeight: 'bold', color: colores.verde },
   subtitulo: { color: colores.textoGris, marginBottom: 12, marginLeft: 12 },
   input: { backgroundColor: colores.gris },
   boton: { marginVertical: 14 },

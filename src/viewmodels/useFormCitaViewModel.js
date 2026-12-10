@@ -4,7 +4,7 @@
 // QUÉ HACE: lógica del formulario "Nueva cita" / "Editar cita":
 //           buscar paciente, registrar paciente nuevo, elegir fecha y hora, guardar.
 // USA:
-//   - src/models/Cita.js     → hoy() y sumarDias() para la fecha
+//   - src/models/Cita.js     → hoy(), sumarDias() y horaActual()
 //   - src/models/Paciente.js → validarPaciente() al registrar un paciente nuevo
 //   - citasVM (src/viewmodels/useCitasViewModel.js, llega desde App.js → FormCitaView)
 //       → buscarCita, buscarPaciente, pacientes, horarioOcupado, agregarCita,
@@ -15,13 +15,13 @@
 // =====================================================================
 
 import { useState } from 'react';
-import { hoy, sumarDias } from '../models/Cita';
+import { hoy, sumarDias, horaActual } from '../models/Cita';
 import { validarPaciente } from '../models/Paciente';
 
 export default function useFormCitaViewModel(citasVM, citaId) {
   // Si se edita, se toma la cita original para llenar el formulario con sus datos
   const original = citaId ? citasVM.buscarCita(citaId) : null;
-  const editando = Boolean(original); // true si encontró el registro a editar
+  const editando = Boolean(original); // true si encontró la cita a editar
 
   // Datos del formulario
   const [pacienteId, setPacienteId] = useState(editando ? original.pacienteId : null);
@@ -71,12 +71,12 @@ export default function useFormCitaViewModel(citasVM, citaId) {
   // y deja al paciente nuevo seleccionado en la cita
   function registrarPaciente() {
     const mensaje = validarPaciente(nuevoNombre, nuevoTelefono, citasVM.pacientes, null);
-    if (mensaje !== '') {
-      setErrorPaciente(mensaje);
-      return;
-    }
-    const nuevo = citasVM.agregarPaciente({ nombre: nuevoNombre.trim(), telefono: nuevoTelefono });
-    setPacienteId(nuevo.id);
+    if (mensaje !== '') return setErrorPaciente(mensaje);
+
+    const resultado = citasVM.agregarPaciente({ nombre: nuevoNombre.trim(), telefono: nuevoTelefono });
+    if (resultado.error !== '') return setErrorPaciente(resultado.error); // la BD lo rechazó
+
+    setPacienteId(resultado.paciente.id);
     setBusqueda('');
     setVerNuevoPaciente(false);
   }
@@ -96,24 +96,29 @@ export default function useFormCitaViewModel(citasVM, citaId) {
     setError('');
   }
 
-  // → Pregunta a useCitasViewModel.js si ese horario ya tiene cita
-  function estaOcupado(h) {
-    return citasVM.horarioOcupado(fecha, h, editando ? original.id : null);
+  // REGLA: si la fecha es hoy, las horas que ya pasaron no se pueden elegir
+  function yaPaso(h) {
+    return fecha === hoy() && h <= horaActual();
+  }
+
+  // Un horario no se puede elegir si ya pasó o si otra cita lo ocupa (→ useCitasViewModel.js)
+  function noDisponible(h) {
+    return yaPaso(h) || citasVM.horarioOcupado(fecha, h, editando ? original.id : null);
   }
 
   // ---------------- GUARDAR ----------------
 
-  // Revisa que haya paciente y hora, y envía los datos a useCitasViewModel.js,
-  // que los guarda en la BD (src/models/database.js)
+  // Revisa paciente y hora, y envía los datos a useCitasViewModel.js, que los guarda en la BD.
+  // Si la BD los rechaza (por ejemplo, el horario se ocupó), muestra su mensaje.
   function guardar() {
     if (paciente === null) return setError('Selecciona un paciente.');
     if (hora === null) return setError('Selecciona un horario.');
+    if (yaPaso(hora)) return setError('Ese horario ya pasó. Elige otro.');
 
-    const datos = { pacienteId, fecha, hora, motivo: motivo === '' ? 'Consulta general' : motivo };
+    const datos = { pacienteId, fecha, hora, motivo: motivo.trim() === '' ? 'Consulta general' : motivo.trim() };
+    const mensaje = editando ? citasVM.editarCita(original.id, datos) : citasVM.agregarCita(datos);
 
-    if (editando) citasVM.editarCita(original.id, datos);
-    else citasVM.agregarCita(datos);
-
+    if (mensaje !== '') return setError(mensaje);
     setListo(true);
   }
 
@@ -123,7 +128,7 @@ export default function useFormCitaViewModel(citasVM, citaId) {
     verNuevoPaciente, setVerNuevoPaciente, abrirNuevoPaciente,
     nuevoNombre, setNuevoNombre, nuevoTelefono, cambiarNuevoTelefono, errorPaciente, registrarPaciente,
     fecha, puedeRetroceder, cambiarFecha,
-    hora, elegirHora, estaOcupado,
+    hora, elegirHora, noDisponible,
     motivo, setMotivo,
     error, listo, guardar,
   };

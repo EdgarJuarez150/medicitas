@@ -1,33 +1,59 @@
 // =====================================================================
 // ARCHIVO: src/views/FormPacienteView.js
 // CAPA: VISTA (lo que se ve)
-// QUÉ HACE: formulario de "Nuevo paciente" y "Editar paciente", con el
-//           botón para eliminarlo.
+// QUÉ HACE: formulario de "Nuevo paciente" y "Editar paciente". Al editar
+//           muestra el historial de citas y el botón para eliminarlo.
 // USA:
-//   - src/viewmodels/useFormPacienteViewModel.js → toda la lógica del formulario
-//   - src/theme.js → colores
+//   - src/viewmodels/useFormPacienteViewModel.js → lógica, historial y eliminar
+//   - src/components/Encabezado.js     → flecha de regresar y título
+//   - src/components/EtiquetaEstado.js → estado de cada cita del historial
+//   - src/models/Cita.js → fechaBonita()
+//   - src/theme.js       → colores
 // RECIBE DE App.js (props):
 //   - pacienteId → null si es nuevo, o el id del paciente tocado en PacientesView
 //   - citasVM    → src/viewmodels/useCitasViewModel.js (se le pasa al ViewModel)
 //   - alRegresar → App.js regresa a src/views/PacientesView.js
-//   - alEliminar → App.js (eliminarPaciente) → useCitasViewModel.js lo borra de la BD
 // =====================================================================
 
 import { View, ScrollView, StyleSheet } from 'react-native';
-import { Text, TextInput, Button, IconButton, Dialog, Portal } from 'react-native-paper';
+import { Text, TextInput, Button, Dialog, Portal } from 'react-native-paper';
 import useFormPacienteViewModel from '../viewmodels/useFormPacienteViewModel';
+import Encabezado from '../components/Encabezado';
+import EtiquetaEstado from '../components/EtiquetaEstado';
+import { fechaBonita } from '../models/Cita';
 import { colores } from '../theme';
+
+// Lista de citas del historial (se usa dos veces: próximas y anteriores)
+function ListaCitas({ titulo, citas }) {
+  return (
+    <View style={styles.seccion}>
+      <Text style={styles.etiqueta}>{titulo} · {citas.length}</Text>
+      {citas.length === 0 && <Text style={styles.vacio}>Sin citas.</Text>}
+      {citas.map((c) => (
+        <View key={c.id} style={styles.cita}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.citaFecha}>{fechaBonita(c.fecha)} · {c.hora}</Text>
+            <Text style={styles.citaMotivo}>{c.motivo}</Text>
+          </View>
+          <EtiquetaEstado estado={c.estado} />
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export default function FormPacienteView(props) {
   // → Crea el ViewModel con los pacientes de App.js y el paciente a editar (o null)
   const vm = useFormPacienteViewModel(props.citasVM, props.pacienteId);
 
+  // "Sí, eliminar": si la BD lo borró, regresa a la lista (→ App.js)
+  function confirmarEliminar() {
+    if (vm.eliminar()) props.alRegresar();
+  }
+
   return (
     <ScrollView style={styles.fondo} contentContainerStyle={styles.contenedor}>
-      <View style={styles.encabezado}>
-        <IconButton icon="chevron-left" onPress={props.alRegresar} />
-        <Text style={styles.titulo}>{vm.editando ? 'Editar paciente' : 'Nuevo paciente'}</Text>
-      </View>
+      <Encabezado titulo={vm.editando ? 'Editar paciente' : 'Nuevo paciente'} alRegresar={props.alRegresar} />
       <Text style={styles.ayuda}>Solo se necesita nombre y teléfono.</Text>
 
       {/* Campos del paciente (el teléfono solo acepta números, lo controla el ViewModel) */}
@@ -46,16 +72,20 @@ export default function FormPacienteView(props) {
 
       <Text style={styles.error}>{vm.error}</Text>
 
-      {/* → guardar() valida con src/models/Paciente.js y guarda con useCitasViewModel.js */}
+      {/* → guardar() valida con src/models/Paciente.js y guarda con useCitasViewModel.js → BD */}
       <Button mode="contained" onPress={vm.guardar}>
         {vm.editando ? 'Guardar cambios' : 'Guardar paciente'}
       </Button>
 
-      {/* El botón de eliminar solo aparece al editar */}
+      {/* Solo al editar: historial de citas y botón de eliminar */}
       {vm.editando && (
-        <Button mode="outlined" icon="delete" textColor={colores.rojo} style={{ marginTop: 10 }} onPress={() => vm.setVerEliminar(true)}>
-          Eliminar paciente
-        </Button>
+        <>
+          <ListaCitas titulo="Próximas citas" citas={vm.proximas} />
+          <ListaCitas titulo="Citas anteriores" citas={vm.anteriores} />
+          <Button mode="outlined" icon="delete" textColor={colores.rojo} style={{ marginTop: 20 }} onPress={() => vm.setVerEliminar(true)}>
+            Eliminar paciente
+          </Button>
+        </>
       )}
 
       <Portal>
@@ -70,7 +100,7 @@ export default function FormPacienteView(props) {
           </Dialog.Actions>
         </Dialog>
 
-        {/* Diálogo de eliminar: avisa cuántas citas se borrarán también */}
+        {/* Diálogo de eliminar: avisa cuántas citas se borrarán también (ON DELETE CASCADE) */}
         <Dialog visible={vm.verEliminar} onDismiss={() => vm.setVerEliminar(false)}>
           <Dialog.Title>¿Eliminar este paciente?</Dialog.Title>
           <Dialog.Content>
@@ -82,7 +112,7 @@ export default function FormPacienteView(props) {
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => vm.setVerEliminar(false)}>No, volver</Button>
-            <Button textColor={colores.rojo} onPress={props.alEliminar}>Sí, eliminar</Button>
+            <Button textColor={colores.rojo} onPress={confirmarEliminar}>Sí, eliminar</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
@@ -92,11 +122,14 @@ export default function FormPacienteView(props) {
 
 const styles = StyleSheet.create({
   fondo: { backgroundColor: colores.blanco },
-  contenedor: { padding: 24, paddingTop: 50 },
-  encabezado: { flexDirection: 'row', alignItems: 'center' },
-  titulo: { fontSize: 22, fontWeight: 'bold', color: colores.verde },
+  contenedor: { padding: 24, paddingTop: 50, paddingBottom: 40 },
   ayuda: { color: colores.textoGris, marginLeft: 12 },
   etiqueta: { fontWeight: 'bold', marginTop: 16, marginBottom: 6 },
   input: { backgroundColor: colores.gris },
   error: { color: colores.rojo, marginVertical: 10 },
+  seccion: { marginTop: 10 },
+  vacio: { color: colores.textoGris, fontSize: 13 },
+  cita: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colores.grisBorde, borderRadius: 10, padding: 12, marginBottom: 8 },
+  citaFecha: { fontWeight: 'bold', fontSize: 13 },
+  citaMotivo: { color: colores.textoGris, fontSize: 12 },
 });
