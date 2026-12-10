@@ -2,16 +2,17 @@ import { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text, Button, IconButton, Dialog, Portal } from 'react-native-paper';
 import { fechaBonita } from '../models/Cita';
+import useContactoViewModel from '../viewmodels/useContactoViewModel';
 import { formatoTelefono } from '../models/Paciente';
 import { colores } from '../theme';
 
 export default function DetalleView(props) {
   const cita = props.citasVM.buscarCita(props.citaId);
+  const paciente = cita ? props.citasVM.buscarPaciente(cita.pacienteId) : null;
   const [verCancelar, setVerCancelar] = useState(false);
+  const contacto = useContactoViewModel(paciente, cita);
 
   if (!cita) return null;
-
-  const paciente = props.citasVM.buscarPaciente(cita.pacienteId);
   const esRecepcion = props.usuario.rol === 'recepcion';
   const confirmada = cita.estado === 'confirmada';
 
@@ -39,6 +40,17 @@ export default function DetalleView(props) {
 
       {esRecepcion ? (
         <View style={{ gap: 10 }}>
+          <View style={styles.fila}>
+            <Button mode="contained-tonal" icon="phone" style={styles.mitad} onPress={contacto.llamar}>
+              Llamar
+            </Button>
+            <Button mode="contained-tonal" icon="whatsapp" style={styles.mitad} onPress={contacto.enviarWhatsApp}>
+              WhatsApp
+            </Button>
+          </View>
+          {contacto.aviso ? (
+            <Text style={styles.error} onPress={contacto.cerrarAviso}>{contacto.aviso}</Text>
+          ) : null}
           <Button mode="contained" icon={confirmada ? 'undo' : 'check'} onPress={() => props.citasVM.cambiarEstado(cita.id)}>
             {confirmada ? 'Marcar como pendiente' : 'Confirmar cita'}
           </Button>
@@ -81,6 +93,9 @@ const styles = StyleSheet.create({
   telefono: { color: colores.textoGris, marginBottom: 8 },
   etiqueta: { color: colores.textoGris, fontSize: 12, marginTop: 10 },
   dato: { fontWeight: 'bold' },
+  fila: { flexDirection: 'row', gap: 10 },
+  mitad: { flex: 1 },
+  error: { color: '#B3261E', textAlign: 'center' },
   aviso: { backgroundColor: colores.verdeClaro, color: colores.verde, borderRadius: 10, padding: 14 },
   confirmada: { alignSelf: 'flex-start', backgroundColor: colores.verdeClaro, color: colores.verde, fontSize: 12, fontWeight: 'bold', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
   pendiente: { alignSelf: 'flex-start', backgroundColor: colores.amarillo, color: colores.amarilloTexto, fontSize: 12, fontWeight: 'bold', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
