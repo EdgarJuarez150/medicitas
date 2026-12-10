@@ -18,6 +18,7 @@ export default function LoginView(props) {
         value={vm.correo}
         onChangeText={vm.setCorreo}
         autoCapitalize="none"
+        keyboardType="email-address"
         left={<TextInput.Icon icon="email-outline" />}
         style={styles.input}
       />
@@ -42,13 +43,9 @@ export default function LoginView(props) {
 
       <Text style={styles.error}>{vm.error}</Text>
 
-      <Button mode="contained" onPress={vm.entrar}>Entrar</Button>
-
-      <Text style={styles.prueba}>
-        Usuarios de prueba:{'\n'}
-        recepcion@medicitas.com / recepcion123{'\n'}
-        doctor@medicitas.com / doctor123
-      </Text>
+      <Button mode="contained" onPress={vm.entrar} loading={vm.cargando} disabled={vm.cargando}>
+        Entrar
+      </Button>
     </View>
   );
 }
@@ -60,5 +57,4 @@ const styles = StyleSheet.create({
   etiqueta: { fontWeight: 'bold', marginTop: 16, marginBottom: 6 },
   input: { backgroundColor: colores.gris },
   error: { color: colores.rojo, marginVertical: 10 },
-  prueba: { marginTop: 30, fontSize: 12, color: colores.textoGris },
 });
