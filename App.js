@@ -4,8 +4,10 @@
 //           conecta todas las pantallas entre sí.
 // USA:
 //   - src/theme.js                          → tema verde de toda la app
+//   (Cancelar cita y Eliminar paciente los resuelve cada pantalla con su ViewModel
+//    y después llama a alRegresar para volver.)
 //   - src/viewmodels/useCitasViewModel.js   → citas y pacientes (lee y guarda en la BD)
-//   - src/views/*.js                        → las 8 pantallas de la app
+//   - src/views/*.js                        → las 7 pantallas de la app
 // CÓMO FUNCIONA:
 //   App.js guarda en useState quién entró (usuario) y en qué pantalla está.
 //   A cada pantalla le manda por props los datos (citasVM, usuario, ids) y
@@ -26,7 +28,6 @@ import FormCitaView from './src/views/FormCitaView';
 import PacientesView from './src/views/PacientesView';
 import FormPacienteView from './src/views/FormPacienteView';
 import UbicacionView from './src/views/UbicacionView';
-import BaseDatosView from './src/views/BaseDatosView';
 
 // Solo en la versión web: Edge agrega su propio ojo a las contraseñas y quedaban dos.
 // Esto oculta el de Edge para que solo quede el de la app.
@@ -73,23 +74,10 @@ export default function App() {
     setPantalla(citaId ? 'detalle' : 'inicio');
   }
 
-  // ← DetalleView ("Sí, cancelar"): primero sale del detalle y luego borra la cita
-  // (en ese orden para que el detalle no intente dibujar una cita que ya no existe)
-  function cancelarCita() {
-    setPantalla('inicio');
-    citasVM.eliminarCita(citaId); // → useCitasViewModel.js → BD
-  }
-
-  // ← PacientesView (tocar paciente / botón Nuevo paciente)
+  // ← PacientesView (tocar paciente = su id; botón Nuevo paciente = null)
   function abrirPaciente(id) {
     setPacienteId(id);
     setPantalla('formPaciente');
-  }
-
-  // ← FormPacienteView ("Sí, eliminar"): regresa a la lista y borra al paciente
-  function eliminarPaciente() {
-    setPantalla('pacientes');
-    citasVM.eliminarPaciente(pacienteId); // → useCitasViewModel.js → BD
   }
 
   const irA = (nombre) => () => setPantalla(nombre); // atajo: irA('inicio') regresa una función
@@ -99,6 +87,7 @@ export default function App() {
 
   if (usuario === null) {
     // Sin sesión: login. Cuando entra, useLoginViewModel.js llama a setUsuario(usuario)
+    // (el usuario viene de la tabla "usuarios" de src/models/database.js)
     contenido = <LoginView alEntrar={setUsuario} />;
   } else if (pantalla === 'detalle') {
     contenido = (
@@ -108,7 +97,6 @@ export default function App() {
         usuario={usuario}
         alRegresar={irA('inicio')}
         alEditar={irA('formulario')}
-        alCancelar={cancelarCita}
       />
     );
   } else if (pantalla === 'formulario') {
@@ -123,11 +111,9 @@ export default function App() {
       />
     );
   } else if (pantalla === 'formPaciente') {
-    contenido = <FormPacienteView pacienteId={pacienteId} citasVM={citasVM} alRegresar={irA('pacientes')} alEliminar={eliminarPaciente} />;
+    contenido = <FormPacienteView pacienteId={pacienteId} citasVM={citasVM} alRegresar={irA('pacientes')} />;
   } else if (pantalla === 'ubicacion') {
     contenido = <UbicacionView alRegresar={irA('inicio')} />;
-  } else if (pantalla === 'baseDatos') {
-    contenido = <BaseDatosView citasVM={citasVM} alRegresar={irA('inicio')} />;
   } else {
     contenido = (
       <InicioView
@@ -138,7 +124,6 @@ export default function App() {
         alNuevaCita={nuevaCita}
         alPacientes={irA('pacientes')}
         alUbicacion={irA('ubicacion')}
-        alBaseDatos={irA('baseDatos')}
       />
     );
   }

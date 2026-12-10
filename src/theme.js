@@ -2,8 +2,8 @@
 // ARCHIVO: src/theme.js
 // QUÉ HACE: guarda los colores de la app y el tema de React Native Paper.
 // LO USAN:
-//   - App.js                 → usa "tema" para pintar toda la app de verde
-//   - todas las vistas de src/views/ → usan "colores" en sus estilos
+//   - App.js → usa "tema" para pintar toda la app de verde
+//   - todas las vistas de src/views/ y componentes de src/components/ → usan "colores"
 // =====================================================================
 
 import { MD3LightTheme } from 'react-native-paper';
@@ -18,6 +18,9 @@ export const colores = {
   textoGris: '#6B7178',
   amarillo: '#FFF2CC',     // fondo de "Pendiente"
   amarilloTexto: '#9A6200',
+  azulClaro: '#E3EEFB',    // fondo de "Atendida"
+  azul: '#1E5AA8',
+  rojoClaro: '#FCE4E2',    // fondo de "No asistió"
   rojo: '#B3261E',         // botones de cancelar / eliminar y errores
 };
 
