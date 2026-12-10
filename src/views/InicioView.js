@@ -50,9 +50,14 @@ export default function InicioView(props) {
       </View>
 
       {esRecepcion ? (
-        <Button mode="contained" icon="plus" onPress={props.alNuevaCita} style={styles.boton}>
-          Nueva cita
-        </Button>
+        <View style={styles.botones}>
+          <Button mode="contained" icon="plus" onPress={props.alNuevaCita} style={{ flex: 1 }}>
+            Nueva cita
+          </Button>
+          <Button mode="outlined" icon="account-group" onPress={props.alPacientes} style={{ flex: 1 }}>
+            Pacientes
+          </Button>
+        </View>
       ) : (
         <Text style={styles.aviso}>Modo consulta: solo puedes ver las citas.</Text>
       )}
@@ -98,7 +103,7 @@ const styles = StyleSheet.create({
   selector: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colores.gris, borderRadius: 10 },
   fecha: { fontWeight: 'bold' },
   filtros: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 12 },
-  boton: { marginBottom: 14 },
+  botones: { flexDirection: 'row', gap: 10, marginBottom: 14 },
   aviso: { backgroundColor: colores.verdeClaro, color: colores.verde, borderRadius: 10, padding: 14, marginBottom: 14 },
   vacio: { textAlign: 'center', color: colores.textoGris, marginTop: 20 },
   tarjeta: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colores.grisBorde, borderRadius: 10, padding: 14, marginBottom: 10, gap: 12 },

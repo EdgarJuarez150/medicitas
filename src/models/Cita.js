@@ -1,12 +1,3 @@
-export const pacientes = [
-  { id: 1, nombre: 'Ana Torres', telefono: '351 123 4567' },
-  { id: 2, nombre: 'Carlos Herrera', telefono: '351 876 2210' },
-  { id: 3, nombre: 'Jorge Castillo', telefono: '351 402 3398' },
-  { id: 4, nombre: 'Luis Ramírez', telefono: '351 234 5678' },
-  { id: 5, nombre: 'Mariana López', telefono: '351 559 7812' },
-  { id: 6, nombre: 'Sofía Mendoza', telefono: '351 318 6604' },
-];
-
 export const horarios = [
   '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
   '12:00', '12:30', '13:00', '13:30', '14:00', '14:30',
