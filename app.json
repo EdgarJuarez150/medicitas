@@ -22,6 +22,12 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": []
+    "plugins": [],
+    "extra": {
+      "eas": {
+        "projectId": "f78280dd-2c53-494b-b4e3-221f3481b514"
+      }
+    },
+    "owner": "edgarra0"
   }
 }
