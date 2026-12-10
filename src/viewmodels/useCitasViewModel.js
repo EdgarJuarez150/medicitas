@@ -3,21 +3,24 @@
 // CAPA: VIEWMODEL (lógica)
 // QUÉ HACE: guarda las citas y los pacientes que se ven en pantalla y
 //           tiene todas sus operaciones (crear, leer, editar y borrar = CRUD).
-//           Cada cambio se hace en la pantalla (useState) y en la base de datos.
+//           Cada cambio se guarda primero en la BD; si la BD lo rechaza
+//           (por una restricción) regresa el mensaje de error y NO cambia la pantalla.
 // USA:
-//   - src/models/database.js → todas las funciones de leer/insertar/actualizar/borrar
+//   - src/models/database.js       → leer/insertar/actualizar/borrar y traducirError()
+//   - src/models/Notificaciones.js → programar o cancelar el recordatorio de una cita
 // LO USA:
-//   - App.js lo crea UNA sola vez ("citasVM") y lo pasa por props a las pantallas:
-//     InicioView, DetalleView, FormCitaView, PacientesView, FormPacienteView y BaseDatosView.
-//   - src/viewmodels/useFormCitaViewModel.js y useFormPacienteViewModel.js lo reciben
-//     para guardar lo que se captura en los formularios.
+//   - App.js lo crea UNA sola vez ("citasVM") y lo pasa por props a las pantallas.
+//   - Los ViewModels de formularios e inicio lo reciben para leer y guardar datos.
+// REGLA: las funciones que cambian datos regresan '' si todo salió bien,
+//        o el texto del error para mostrarlo en pantalla.
 // =====================================================================
 
 import { useState } from 'react';
 import {
   leerCitas, insertarCita, actualizarCita, borrarCita,
-  leerPacientes, insertarPaciente, actualizarPaciente, borrarPaciente,
+  leerPacientes, insertarPaciente, actualizarPaciente, borrarPaciente, traducirError,
 } from '../models/database';
+import { programarRecordatorio, cancelarRecordatorio } from '../models/Notificaciones';
 
 export default function useCitasViewModel() {
   // Al abrir la app se cargan los datos desde la base de datos (src/models/database.js)
@@ -30,30 +33,59 @@ export default function useCitasViewModel() {
   // ← La llama src/viewmodels/useFormCitaViewModel.js (guardar)
   function agregarCita(datos) {
     const nueva = { ...datos, id: Date.now(), estado: 'pendiente' }; // Date.now() da un id único
-    insertarCita(nueva);           // → guarda en la BD
-    setCitas([...citas, nueva]);   // → actualiza la pantalla
+    try {
+      insertarCita(nueva);          // → guarda en la BD (puede fallar por UNIQUE fecha+hora)
+    } catch (e) {
+      return traducirError(e);
+    }
+    setCitas([...citas, nueva]);    // → solo si se guardó, actualiza la pantalla
+    return '';
   }
 
   // UPDATE: cambia los datos de una cita.
-  // ← La llaman useFormCitaViewModel.js (guardar al editar) y cambiarEstado()
+  // ← La llama useFormCitaViewModel.js (guardar al editar)
   function editarCita(id, datos) {
     const editada = { ...buscarCita(id), ...datos };
-    actualizarCita(editada);
+    try {
+      actualizarCita(editada);
+    } catch (e) {
+      return traducirError(e);
+    }
     setCitas(citas.map((c) => (c.id === id ? editada : c)));
+    // Si estaba confirmada y cambió la fecha u hora, se reprograma su recordatorio
+    if (editada.estado === 'confirmada') programarRecordatorio(editada, buscarPaciente(editada.pacienteId));
+    return '';
   }
 
-  // UPDATE: cambia entre pendiente y confirmada.
-  // ← La llama src/views/DetalleView.js (botón Confirmar / Marcar como pendiente)
-  function cambiarEstado(id) {
-    const cita = buscarCita(id);
-    editarCita(id, { estado: cita.estado === 'confirmada' ? 'pendiente' : 'confirmada' });
+  // UPDATE: cambia el estado (pendiente, confirmada, atendida o no_asistio).
+  // Al confirmar programa el recordatorio; con cualquier otro estado lo cancela.
+  // Es async porque pedir permiso y programar la notificación toma un momento.
+  // ← La llama src/views/DetalleView.js (botones de estado)
+  async function cambiarEstado(id, estado) {
+    const cita = { ...buscarCita(id), estado };
+    try {
+      actualizarCita(cita);
+    } catch (e) {
+      return traducirError(e);
+    }
+    setCitas(citas.map((c) => (c.id === id ? cita : c)));
+
+    if (estado === 'confirmada') return programarRecordatorio(cita, buscarPaciente(cita.pacienteId));
+    cancelarRecordatorio(id);
+    return '';
   }
 
-  // DELETE: cancela (borra) una cita y su horario queda libre.
-  // ← La llama App.js (cancelarCita) cuando se confirma en DetalleView
+  // DELETE: cancela (borra) una cita, su horario queda libre y se quita su recordatorio.
+  // ← La llama src/views/DetalleView.js (diálogo "¿Cancelar esta cita?")
   function eliminarCita(id) {
-    borrarCita(id);
+    try {
+      borrarCita(id);
+    } catch (e) {
+      return traducirError(e);
+    }
+    cancelarRecordatorio(id);
     setCitas(citas.filter((c) => c.id !== id));
+    return '';
   }
 
   // READ: busca una cita por su id
@@ -61,7 +93,7 @@ export default function useCitasViewModel() {
     return citas.find((c) => c.id === id);
   }
 
-  // ¿Ya hay una cita en esa fecha y hora? (para bloquear horarios en FormCitaView)
+  // ¿Ya hay una cita en esa fecha y hora? (para pintar de gris los horarios en FormCitaView)
   // idIgnorar: al editar, que no cuente la misma cita que se está editando
   function horarioOcupado(fecha, hora, idIgnorar) {
     return citas.some((c) => c.fecha === fecha && c.hora === hora && c.id !== idIgnorar);
@@ -69,27 +101,45 @@ export default function useCitasViewModel() {
 
   // ---------------- PACIENTES ----------------
 
-  // CREATE: nuevo paciente. Lo regresa para que el formulario de cita lo pueda seleccionar.
+  // CREATE: nuevo paciente. Regresa { error, paciente } para que el formulario de cita
+  // pueda seleccionar al paciente recién creado.
   // ← La llaman useFormPacienteViewModel.js y useFormCitaViewModel.js (registrarPaciente)
   function agregarPaciente(datos) {
     const nuevo = { ...datos, id: Date.now() };
-    insertarPaciente(nuevo);
+    try {
+      insertarPaciente(nuevo);      // puede fallar por UNIQUE teléfono o CHECK
+    } catch (e) {
+      return { error: traducirError(e), paciente: null };
+    }
     setPacientes([...pacientes, nuevo]);
-    return nuevo;
+    return { error: '', paciente: nuevo };
   }
 
   // UPDATE: cambia los datos de un paciente. ← useFormPacienteViewModel.js
   function editarPaciente(id, datos) {
     const editado = { ...buscarPaciente(id), ...datos };
-    actualizarPaciente(editado);
+    try {
+      actualizarPaciente(editado);
+    } catch (e) {
+      return traducirError(e);
+    }
     setPacientes(pacientes.map((p) => (p.id === id ? editado : p)));
+    return '';
   }
 
-  // DELETE: borra al paciente y también sus citas. ← App.js (eliminarPaciente)
+  // DELETE: borra al paciente; la BD borra sus citas (ON DELETE CASCADE)
+  // y aquí se quitan de la pantalla y se cancelan sus recordatorios.
+  // ← La llama src/views/FormPacienteView.js (diálogo "¿Eliminar este paciente?")
   function eliminarPaciente(id) {
-    borrarPaciente(id);
+    try {
+      borrarPaciente(id);
+    } catch (e) {
+      return traducirError(e);
+    }
+    citasDePaciente(id).forEach((c) => cancelarRecordatorio(c.id));
     setPacientes(pacientes.filter((p) => p.id !== id));
     setCitas(citas.filter((c) => c.pacienteId !== id));
+    return '';
   }
 
   // READ: busca un paciente por su id
@@ -97,21 +147,13 @@ export default function useCitasViewModel() {
     return pacientes.find((p) => p.id === id);
   }
 
-  // Cuántas citas tiene un paciente (se muestra antes de eliminarlo)
+  // Todas las citas de un paciente (historial y aviso antes de eliminarlo)
   function citasDePaciente(id) {
-    return citas.filter((c) => c.pacienteId === id).length;
-  }
-
-  // Vuelve a leer todo de la BD. ← La llama useBaseDatosViewModel.js después de
-  // ejecutar un comando SQL a mano, para que las pantallas muestren los cambios.
-  function recargar() {
-    setCitas(leerCitas());
-    setPacientes(leerPacientes());
+    return citas.filter((c) => c.pacienteId === id);
   }
 
   return {
     citas, agregarCita, editarCita, cambiarEstado, eliminarCita, buscarCita, horarioOcupado,
     pacientes, agregarPaciente, editarPaciente, eliminarPaciente, buscarPaciente, citasDePaciente,
-    recargar,
   };
 }
