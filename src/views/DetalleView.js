@@ -1,20 +1,40 @@
+// =====================================================================
+// ARCHIVO: src/views/DetalleView.js
+// CAPA: VISTA (lo que se ve)
+// QUÉ HACE: muestra el detalle de una cita y, para recepción, los botones
+//           Llamar, WhatsApp, Confirmar, Editar y Cancelar.
+// USA:
+//   - src/viewmodels/useContactoViewModel.js → lógica de Llamar y WhatsApp
+//   - src/models/Cita.js     → fechaBonita()
+//   - src/models/Paciente.js → formatoTelefono()
+//   - src/theme.js           → colores
+// RECIBE DE App.js (props):
+//   - citaId  → id de la cita que se tocó en src/views/InicioView.js
+//   - citasVM → citas y pacientes (src/viewmodels/useCitasViewModel.js)
+//   - usuario → para saber si es recepción o doctor
+//   - alRegresar, alEditar, alCancelar → funciones de App.js
+// =====================================================================
+
 import { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text, Button, IconButton, Dialog, Portal } from 'react-native-paper';
-import { fechaBonita } from '../models/Cita';
 import useContactoViewModel from '../viewmodels/useContactoViewModel';
+import { fechaBonita } from '../models/Cita';
 import { formatoTelefono } from '../models/Paciente';
 import { colores } from '../theme';
 
-// VISTA: detalle de una cita
 export default function DetalleView(props) {
+  // → Busca la cita y su paciente en useCitasViewModel.js
   const cita = props.citasVM.buscarCita(props.citaId);
   const paciente = cita ? props.citasVM.buscarPaciente(cita.pacienteId) : null;
-  const [verCancelar, setVerCancelar] = useState(false);
-  const contacto = useContactoViewModel(paciente, cita);
 
-  // Si la cita ya se borro no se dibuja nada
-  if (!cita) return null;
+  const [verCancelar, setVerCancelar] = useState(false); // diálogo "¿Cancelar esta cita?"
+  const contacto = useContactoViewModel(paciente, cita);  // → botones Llamar y WhatsApp
+
+  // Si la cita o el paciente ya se borraron no se dibuja nada.
+  // (Va después de los useState porque React pide llamarlos siempre en el mismo orden.)
+  if (!cita || !paciente) return null;
+
   const esRecepcion = props.usuario.rol === 'recepcion';
   const confirmada = cita.estado === 'confirmada';
 
@@ -25,10 +45,11 @@ export default function DetalleView(props) {
         <Text style={styles.titulo}>Detalle de cita</Text>
       </View>
 
+      {/* Tarjeta con los datos de la cita y del paciente */}
       <View style={styles.tarjeta}>
         <Text style={styles.paciente}>{paciente.nombre}</Text>
         <Text style={styles.telefono}>Tel. {formatoTelefono(paciente.telefono)}</Text>
-        <Text style={confirmada ? styles.confirmada : styles.pendiente}>
+        <Text style={[styles.estado, confirmada ? styles.confirmada : styles.pendiente]}>
           {confirmada ? 'Confirmada' : 'Pendiente'}
         </Text>
 
@@ -42,25 +63,24 @@ export default function DetalleView(props) {
 
       {esRecepcion ? (
         <View style={{ gap: 10 }}>
-          {/* Botones para contactar al paciente */}
+          {/* Contactar al paciente → src/viewmodels/useContactoViewModel.js */}
           <View style={styles.fila}>
-            <Button mode="contained-tonal" icon="phone" style={styles.mitad} onPress={contacto.llamar}>
-              Llamar
-            </Button>
-            <Button mode="contained-tonal" icon="whatsapp" style={styles.mitad} onPress={contacto.enviarWhatsApp}>
-              WhatsApp
-            </Button>
+            <Button mode="contained-tonal" icon="phone" style={styles.mitad} onPress={contacto.llamar}>Llamar</Button>
+            <Button mode="contained-tonal" icon="whatsapp" style={styles.mitad} onPress={contacto.enviarWhatsApp}>WhatsApp</Button>
           </View>
-          {contacto.aviso ? (
+          {contacto.aviso !== '' && (
             <Text style={styles.error} onPress={contacto.cerrarAviso}>{contacto.aviso}</Text>
-          ) : null}
+          )}
+
+          {/* → useCitasViewModel.js cambia el estado y lo guarda en la BD */}
           <Button mode="contained" icon={confirmada ? 'undo' : 'check'} onPress={() => props.citasVM.cambiarEstado(cita.id)}>
             {confirmada ? 'Marcar como pendiente' : 'Confirmar cita'}
           </Button>
-          <Button mode="outlined" icon="pencil" onPress={props.alEditar}>
-            Editar cita
-          </Button>
-          <Button mode="outlined" icon="close" textColor="#B3261E" onPress={() => setVerCancelar(true)}>
+
+          {/* → App.js abre src/views/FormCitaView.js con esta cita para editarla */}
+          <Button mode="outlined" icon="pencil" onPress={props.alEditar}>Editar cita</Button>
+
+          <Button mode="outlined" icon="close" textColor={colores.rojo} onPress={() => setVerCancelar(true)}>
             Cancelar cita
           </Button>
         </View>
@@ -68,7 +88,7 @@ export default function DetalleView(props) {
         <Text style={styles.aviso}>Modo consulta: no puedes modificar esta cita.</Text>
       )}
 
-      {/* Dialogo para confirmar que se quiere cancelar */}
+      {/* Diálogo de cancelar. "Sí, cancelar" → App.js (cancelarCita) → useCitasViewModel.js borra la cita */}
       <Portal>
         <Dialog visible={verCancelar} onDismiss={() => setVerCancelar(false)}>
           <Dialog.Title>¿Cancelar esta cita?</Dialog.Title>
@@ -80,7 +100,7 @@ export default function DetalleView(props) {
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => setVerCancelar(false)}>No, volver</Button>
-            <Button textColor="#B3261E" onPress={props.alCancelar}>Sí, cancelar</Button>
+            <Button textColor={colores.rojo} onPress={props.alCancelar}>Sí, cancelar</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
@@ -99,8 +119,9 @@ const styles = StyleSheet.create({
   dato: { fontWeight: 'bold' },
   fila: { flexDirection: 'row', gap: 10 },
   mitad: { flex: 1 },
-  error: { color: '#B3261E', textAlign: 'center' },
+  error: { color: colores.rojo, textAlign: 'center' },
   aviso: { backgroundColor: colores.verdeClaro, color: colores.verde, borderRadius: 10, padding: 14 },
-  confirmada: { alignSelf: 'flex-start', backgroundColor: colores.verdeClaro, color: colores.verde, fontSize: 12, fontWeight: 'bold', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
-  pendiente: { alignSelf: 'flex-start', backgroundColor: colores.amarillo, color: colores.amarilloTexto, fontSize: 12, fontWeight: 'bold', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
+  estado: { alignSelf: 'flex-start', fontSize: 12, fontWeight: 'bold', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
+  confirmada: { backgroundColor: colores.verdeClaro, color: colores.verde },
+  pendiente: { backgroundColor: colores.amarillo, color: colores.amarilloTexto },
 });

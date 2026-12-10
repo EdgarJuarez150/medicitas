@@ -1,5 +1,17 @@
-// MODELO: pacientes de prueba y reglas para validarlos
+// =====================================================================
+// ARCHIVO: src/models/Paciente.js
+// CAPA: MODELO (datos)
+// QUÉ HACE: pacientes de prueba, formato del teléfono y la validación
+//           de los datos de un paciente.
+// LO USAN:
+//   - src/models/database.js → toma pacientesIniciales para llenar la BD la primera vez
+//   - src/viewmodels/useFormPacienteViewModel.js → llama a validarPaciente()
+//   - src/viewmodels/useFormCitaViewModel.js     → llama a validarPaciente()
+//   - src/views/PacientesView.js y src/views/DetalleView.js → llaman a formatoTelefono()
+// =====================================================================
 
+// Pacientes de prueba. Solo se usan la PRIMERA vez que se abre la app,
+// después los pacientes se leen de la base de datos (src/models/database.js).
 export const pacientesIniciales = [
   { id: 1, nombre: 'Ana Torres', telefono: '3511234567' },
   { id: 2, nombre: 'Carlos Herrera', telefono: '3518762210' },
@@ -9,24 +21,22 @@ export const pacientesIniciales = [
   { id: 6, nombre: 'Sofía Mendoza', telefono: '3513186604' },
 ];
 
-// '3511234567' -> '351 123 4567' (solo para mostrarlo bonito)
+// Separa el teléfono para mostrarlo bonito: '3511234567' → '351 123 4567'
 export function formatoTelefono(telefono) {
   return telefono.slice(0, 3) + ' ' + telefono.slice(3, 6) + ' ' + telefono.slice(6);
 }
 
-// Revisa que los datos del paciente sean correctos
-// Regresa el mensaje de error, o '' si todo esta bien
-// idIgnorar sirve para que al editar no se compare con el mismo paciente
+// Revisa que el nombre y el teléfono sean correctos.
+// Regresa el mensaje de error, o '' (texto vacío) si todo está bien.
+// "pacientes" es la lista actual (viene de src/viewmodels/useCitasViewModel.js)
+// "idIgnorar" sirve para que al EDITAR no se compare el paciente consigo mismo.
 export function validarPaciente(nombre, telefono, pacientes, idIgnorar) {
-  if (nombre.trim().length < 3) {
-    return 'Escribe el nombre completo del paciente.';
-  }
-  if (telefono.length !== 10) {
-    return 'El teléfono debe tener 10 dígitos.';
-  }
+  if (nombre.trim().length < 3) return 'Escribe el nombre completo del paciente.';
+  if (telefono.length !== 10) return 'El teléfono debe tener 10 dígitos.';
+
+  // ¿Ya hay otro paciente con el mismo teléfono?
   const repetido = pacientes.some((p) => p.telefono === telefono && p.id !== idIgnorar);
-  if (repetido) {
-    return 'Ya existe un paciente con ese teléfono.';
-  }
+  if (repetido) return 'Ya existe un paciente con ese teléfono.';
+
   return '';
 }

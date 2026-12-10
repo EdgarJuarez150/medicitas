@@ -1,11 +1,26 @@
+// =====================================================================
+// ARCHIVO: src/views/FormCitaView.js
+// CAPA: VISTA (lo que se ve)
+// QUÉ HACE: formulario de "Nueva cita" y "Editar cita": paciente, fecha,
+//           horarios, motivo y el diálogo para registrar un paciente nuevo.
+// USA:
+//   - src/viewmodels/useFormCitaViewModel.js → toda la lógica del formulario
+//   - src/models/Cita.js → horarios (botones de hora) y fechaBonita()
+//   - src/theme.js       → colores
+// RECIBE DE App.js (props):
+//   - citaId  → null si es nueva, o el id de la cita a editar (viene de DetalleView)
+//   - citasVM → src/viewmodels/useCitasViewModel.js (se le pasa al ViewModel)
+//   - alRegresar, alTerminar → App.js (cerrarFormulario) regresa a Inicio o al Detalle
+// =====================================================================
+
 import { View, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Text, TextInput, Button, IconButton, Dialog, Portal } from 'react-native-paper';
 import useFormCitaViewModel from '../viewmodels/useFormCitaViewModel';
 import { horarios, fechaBonita } from '../models/Cita';
 import { colores } from '../theme';
 
-// VISTA: formulario para nueva cita y para editar cita
 export default function FormCitaView(props) {
+  // → Crea el ViewModel con las citas de App.js y la cita a editar (o null)
   const vm = useFormCitaViewModel(props.citasVM, props.citaId);
 
   return (
@@ -15,7 +30,8 @@ export default function FormCitaView(props) {
         <Text style={styles.titulo}>{vm.editando ? 'Editar cita' : 'Nueva cita'}</Text>
       </View>
 
-      {/* Paciente */}
+      {/* PACIENTE: si ya hay uno elegido se muestra con una X para quitarlo;
+          si no, se muestra el buscador con sugerencias y el enlace para registrar uno nuevo */}
       <Text style={styles.etiqueta}>Paciente</Text>
       {vm.paciente ? (
         <View style={styles.elegido}>
@@ -43,7 +59,7 @@ export default function FormCitaView(props) {
         </View>
       )}
 
-      {/* Fecha */}
+      {/* FECHA: la flecha izquierda se desactiva para no ir a días pasados */}
       <Text style={styles.etiqueta}>Fecha</Text>
       <View style={styles.selector}>
         <IconButton icon="chevron-left" disabled={!vm.puedeRetroceder} onPress={() => vm.cambiarFecha(-1)} />
@@ -51,7 +67,8 @@ export default function FormCitaView(props) {
         <IconButton icon="chevron-right" onPress={() => vm.cambiarFecha(1)} />
       </View>
 
-      {/* Horarios */}
+      {/* HORARIOS: un botón por cada hora de src/models/Cita.js.
+          Los ocupados se ven grises y no se pueden tocar (vm.estaOcupado → useCitasViewModel.js) */}
       <Text style={styles.etiqueta}>Horario</Text>
       <View style={styles.rejilla}>
         {horarios.map((h) => {
@@ -73,24 +90,19 @@ export default function FormCitaView(props) {
       </View>
       <Text style={styles.nota}>Los horarios en gris ya están ocupados.</Text>
 
-      {/* Motivo */}
+      {/* MOTIVO */}
       <Text style={styles.etiqueta}>Motivo de consulta</Text>
-      <TextInput
-        mode="outlined"
-        placeholder="Ej. Consulta general"
-        value={vm.motivo}
-        onChangeText={vm.setMotivo}
-        style={styles.input}
-      />
+      <TextInput mode="outlined" placeholder="Ej. Consulta general" value={vm.motivo} onChangeText={vm.setMotivo} style={styles.input} />
 
       <Text style={styles.error}>{vm.error}</Text>
 
+      {/* → guardar() de useFormCitaViewModel.js → useCitasViewModel.js → BD */}
       <Button mode="contained" onPress={vm.guardar}>
         {vm.editando ? 'Guardar cambios' : 'Guardar cita'}
       </Button>
 
       <Portal>
-        {/* Dialogo para registrar un paciente nuevo sin salir del formulario */}
+        {/* Diálogo "Nuevo paciente": Guardar → vm.registrarPaciente (valida con src/models/Paciente.js) */}
         <Dialog visible={vm.verNuevoPaciente} onDismiss={() => vm.setVerNuevoPaciente(false)}>
           <Dialog.Title>Nuevo paciente</Dialog.Title>
           <Dialog.Content>
@@ -111,7 +123,7 @@ export default function FormCitaView(props) {
           </Dialog.Actions>
         </Dialog>
 
-        {/* Mensaje de que se guardo */}
+        {/* Diálogo "¡Listo!": Aceptar → App.js (cerrarFormulario) */}
         <Dialog visible={vm.listo} dismissable={false}>
           <Dialog.Title>¡Listo!</Dialog.Title>
           <Dialog.Content>
@@ -135,6 +147,7 @@ const styles = StyleSheet.create({
   input: { backgroundColor: colores.gris },
   elegido: { flexDirection: 'row', alignItems: 'center', backgroundColor: colores.gris, borderRadius: 10, paddingLeft: 12 },
   sugerencia: { padding: 12, borderBottomWidth: 1, borderBottomColor: colores.grisBorde },
+  enlace: { color: colores.verde, fontWeight: 'bold', marginTop: 10 },
   selector: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colores.gris, borderRadius: 10 },
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   horario: { width: '22%', paddingVertical: 10, borderRadius: 8, borderWidth: 1.5, borderColor: colores.verde, alignItems: 'center' },
@@ -143,6 +156,5 @@ const styles = StyleSheet.create({
   horaTexto: { color: colores.verde, fontWeight: 'bold' },
   horaOcupada: { color: colores.textoGris, textDecorationLine: 'line-through', fontWeight: 'normal' },
   nota: { fontSize: 12, color: colores.textoGris, marginTop: 6 },
-  error: { color: 'red', marginVertical: 10 },
-  enlace: { color: colores.verde, fontWeight: 'bold', marginTop: 10 },
+  error: { color: colores.rojo, marginVertical: 10 },
 });

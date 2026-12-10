@@ -1,10 +1,22 @@
+// =====================================================================
+// ARCHIVO: src/views/LoginView.js
+// CAPA: VISTA (lo que se ve)
+// QUÉ HACE: pantalla de inicio de sesión (correo, contraseña y botón Entrar).
+// USA:
+//   - src/viewmodels/useLoginViewModel.js → toda la lógica del login
+//   - src/theme.js                        → colores
+// LA MUESTRA:
+//   - App.js cuando no hay usuario (usuario === null).
+//     App.js le manda "alEntrar" (setUsuario) para saber quién entró.
+// =====================================================================
+
 import { View, StyleSheet } from 'react-native';
 import { Text, TextInput, Button } from 'react-native-paper';
 import useLoginViewModel from '../viewmodels/useLoginViewModel';
 import { colores } from '../theme';
 
-// VISTA: pantalla de inicio de sesion
 export default function LoginView(props) {
+  // → Crea el ViewModel y le pasa la función de App.js para avisar cuando alguien entre
   const vm = useLoginViewModel(props.alEntrar);
 
   return (
@@ -12,6 +24,7 @@ export default function LoginView(props) {
       <Text style={styles.logo}>MediCitas</Text>
       <Text style={styles.subtitulo}>Inicia sesión para continuar</Text>
 
+      {/* Campo de correo: lo que se escribe se guarda en vm.correo */}
       <Text style={styles.etiqueta}>Correo electrónico</Text>
       <TextInput
         mode="outlined"
@@ -23,24 +36,29 @@ export default function LoginView(props) {
         style={styles.input}
       />
 
+      {/* Campo de contraseña con el ojo para verla u ocultarla */}
       <Text style={styles.etiqueta}>Contraseña</Text>
       <TextInput
         mode="outlined"
         placeholder="Contraseña"
         value={vm.contrasena}
         onChangeText={vm.setContrasena}
-        secureTextEntry={!vm.verContrasena}
+        secureTextEntry={!vm.verContrasena} // true = muestra puntitos
         autoCapitalize="none"
         left={<TextInput.Icon icon="lock-outline" />}
-        right={<TextInput.Icon icon={vm.verContrasena ? 'eye-off-outline' : 'eye-outline'} onPress={() => vm.setVerContrasena(!vm.verContrasena)} />}
+        right={
+          <TextInput.Icon
+            icon={vm.verContrasena ? 'eye-off-outline' : 'eye-outline'}
+            onPress={() => vm.setVerContrasena(!vm.verContrasena)}
+          />
+        }
         style={styles.input}
       />
 
       <Text style={styles.error}>{vm.error}</Text>
 
-      <Button mode="contained" onPress={vm.entrar}>
-        Entrar
-      </Button>
+      {/* → Llama a entrar() de useLoginViewModel.js, que revisa en src/models/Usuario.js */}
+      <Button mode="contained" onPress={vm.entrar}>Entrar</Button>
 
       <Text style={styles.prueba}>
         Usuarios de prueba:{'\n'}
@@ -57,6 +75,6 @@ const styles = StyleSheet.create({
   subtitulo: { fontSize: 15, color: colores.textoGris, marginBottom: 10 },
   etiqueta: { fontWeight: 'bold', marginTop: 16, marginBottom: 6 },
   input: { backgroundColor: colores.gris },
-  error: { color: 'red', marginVertical: 10 },
+  error: { color: colores.rojo, marginVertical: 10 },
   prueba: { marginTop: 30, fontSize: 12, color: colores.textoGris },
 });

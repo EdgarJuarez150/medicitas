@@ -1,10 +1,25 @@
+// =====================================================================
+// ARCHIVO: src/views/FormPacienteView.js
+// CAPA: VISTA (lo que se ve)
+// QUÉ HACE: formulario de "Nuevo paciente" y "Editar paciente", con el
+//           botón para eliminarlo.
+// USA:
+//   - src/viewmodels/useFormPacienteViewModel.js → toda la lógica del formulario
+//   - src/theme.js → colores
+// RECIBE DE App.js (props):
+//   - pacienteId → null si es nuevo, o el id del paciente tocado en PacientesView
+//   - citasVM    → src/viewmodels/useCitasViewModel.js (se le pasa al ViewModel)
+//   - alRegresar → App.js regresa a src/views/PacientesView.js
+//   - alEliminar → App.js (eliminarPaciente) → useCitasViewModel.js lo borra de la BD
+// =====================================================================
+
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { Text, TextInput, Button, IconButton, Dialog, Portal } from 'react-native-paper';
 import useFormPacienteViewModel from '../viewmodels/useFormPacienteViewModel';
 import { colores } from '../theme';
 
-// VISTA: formulario para nuevo paciente y para editar paciente
 export default function FormPacienteView(props) {
+  // → Crea el ViewModel con los pacientes de App.js y el paciente a editar (o null)
   const vm = useFormPacienteViewModel(props.citasVM, props.pacienteId);
 
   return (
@@ -15,14 +30,9 @@ export default function FormPacienteView(props) {
       </View>
       <Text style={styles.ayuda}>Solo se necesita nombre y teléfono.</Text>
 
+      {/* Campos del paciente (el teléfono solo acepta números, lo controla el ViewModel) */}
       <Text style={styles.etiqueta}>Nombre completo</Text>
-      <TextInput
-        mode="outlined"
-        placeholder="Ej. Juan Pérez García"
-        value={vm.nombre}
-        onChangeText={vm.cambiarNombre}
-        style={styles.input}
-      />
+      <TextInput mode="outlined" placeholder="Ej. Juan Pérez García" value={vm.nombre} onChangeText={vm.cambiarNombre} style={styles.input} />
 
       <Text style={styles.etiqueta}>Teléfono</Text>
       <TextInput
@@ -36,18 +46,20 @@ export default function FormPacienteView(props) {
 
       <Text style={styles.error}>{vm.error}</Text>
 
+      {/* → guardar() valida con src/models/Paciente.js y guarda con useCitasViewModel.js */}
       <Button mode="contained" onPress={vm.guardar}>
         {vm.editando ? 'Guardar cambios' : 'Guardar paciente'}
       </Button>
 
+      {/* El botón de eliminar solo aparece al editar */}
       {vm.editando && (
-        <Button mode="outlined" icon="delete" textColor="#B3261E" style={{ marginTop: 10 }} onPress={() => vm.setVerEliminar(true)}>
+        <Button mode="outlined" icon="delete" textColor={colores.rojo} style={{ marginTop: 10 }} onPress={() => vm.setVerEliminar(true)}>
           Eliminar paciente
         </Button>
       )}
 
       <Portal>
-        {/* Mensaje de que se guardo */}
+        {/* Diálogo "¡Listo!": Aceptar → App.js regresa a la lista de pacientes */}
         <Dialog visible={vm.listo} dismissable={false}>
           <Dialog.Title>¡Listo!</Dialog.Title>
           <Dialog.Content>
@@ -58,7 +70,7 @@ export default function FormPacienteView(props) {
           </Dialog.Actions>
         </Dialog>
 
-        {/* Dialogo para confirmar que se quiere eliminar */}
+        {/* Diálogo de eliminar: avisa cuántas citas se borrarán también */}
         <Dialog visible={vm.verEliminar} onDismiss={() => vm.setVerEliminar(false)}>
           <Dialog.Title>¿Eliminar este paciente?</Dialog.Title>
           <Dialog.Content>
@@ -70,7 +82,7 @@ export default function FormPacienteView(props) {
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => vm.setVerEliminar(false)}>No, volver</Button>
-            <Button textColor="#B3261E" onPress={props.alEliminar}>Sí, eliminar</Button>
+            <Button textColor={colores.rojo} onPress={props.alEliminar}>Sí, eliminar</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
@@ -86,5 +98,5 @@ const styles = StyleSheet.create({
   ayuda: { color: colores.textoGris, marginLeft: 12 },
   etiqueta: { fontWeight: 'bold', marginTop: 16, marginBottom: 6 },
   input: { backgroundColor: colores.gris },
-  error: { color: 'red', marginVertical: 10 },
+  error: { color: colores.rojo, marginVertical: 10 },
 });

@@ -1,43 +1,56 @@
-// MODELO: citas de prueba, horarios y funciones para las fechas
+// =====================================================================
+// ARCHIVO: src/models/Cita.js
+// CAPA: MODELO (datos)
+// QUÉ HACE: horarios del consultorio, funciones para manejar fechas
+//           y las citas de prueba.
+// LO USAN:
+//   - src/models/database.js → toma citasIniciales para llenar la BD la primera vez
+//   - src/viewmodels/useFormCitaViewModel.js → usa hoy() y sumarDias()
+//   - src/viewmodels/useContactoViewModel.js → usa fechaBonita() en el mensaje de WhatsApp
+//   - src/views/InicioView.js   → usa hoy(), sumarDias() y fechaBonita()
+//   - src/views/DetalleView.js  → usa fechaBonita()
+//   - src/views/FormCitaView.js → usa horarios y fechaBonita()
+// =====================================================================
 
-// Horarios del consultorio (cada 30 minutos)
+// Horarios del consultorio, cada 30 minutos (los botones de hora del formulario)
 export const horarios = [
   '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
   '12:00', '12:30', '13:00', '13:30', '14:00', '14:30',
   '15:00', '15:30', '16:00', '16:30', '17:00', '17:30',
 ];
 
-// Las fechas se guardan como texto 'AAAA-MM-DD' para poder compararlas
+// Convierte una fecha de JavaScript a texto 'AAAA-MM-DD'.
+// Se guardan así porque como texto se pueden comparar y ordenar fácil.
 function aTexto(fecha) {
-  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0'); // getMonth() empieza en 0
   const dia = String(fecha.getDate()).padStart(2, '0');
   return fecha.getFullYear() + '-' + mes + '-' + dia;
 }
 
-// Fecha de hoy, por ejemplo '2026-11-16'
+// Fecha de hoy como texto, por ejemplo '2026-12-08'
 export function hoy() {
   return aTexto(new Date());
 }
 
-// Suma (o resta) dias a una fecha
+// Suma (o resta, si dias es negativo) días a una fecha en texto
 export function sumarDias(fecha, dias) {
-  const partes = fecha.split('-');
-  const nueva = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]) + dias);
-  return aTexto(nueva);
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  return aTexto(new Date(anio, mes - 1, dia + dias)); // Date acomoda solo el cambio de mes
 }
 
 const nombresDias = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const nombresMeses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
   'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
-// '2026-11-16' -> 'Lunes 16 de noviembre'
+// Fecha para mostrar en pantalla: '2026-12-08' → 'Martes 8 de diciembre'
 export function fechaBonita(fecha) {
-  const partes = fecha.split('-');
-  const f = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const f = new Date(anio, mes - 1, dia);
   return nombresDias[f.getDay()] + ' ' + f.getDate() + ' de ' + nombresMeses[f.getMonth()];
 }
 
-// Citas de prueba (hoy y mañana)
+// Citas de prueba (hoy y mañana). Solo se usan la PRIMERA vez que se abre la app.
+// "pacienteId" apunta al id de un paciente de src/models/Paciente.js
 export const citasIniciales = [
   { id: 1, pacienteId: 1, fecha: hoy(), hora: '09:00', motivo: 'Consulta general', estado: 'confirmada' },
   { id: 2, pacienteId: 4, fecha: hoy(), hora: '10:00', motivo: 'Dolor de garganta', estado: 'pendiente' },

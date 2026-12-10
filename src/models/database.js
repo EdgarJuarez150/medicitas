@@ -1,14 +1,26 @@
+// =====================================================================
+// ARCHIVO: src/models/database.js
+// CAPA: MODELO (datos)
+// QUÉ HACE: es la base de datos SQL (SQLite) que vive dentro del celular.
+//           Aquí están TODAS las consultas SQL de la app.
+// USA:
+//   - expo-sqlite (librería)            → para abrir la BD y ejecutar SQL
+//   - src/models/Paciente.js            → pacientesIniciales (datos de prueba)
+//   - src/models/Cita.js                → citasIniciales (datos de prueba)
+// LO USAN:
+//   - src/viewmodels/useCitasViewModel.js   → leer, insertar, actualizar y borrar
+//   - src/viewmodels/useBaseDatosViewModel.js → ejecutarSQL() para la pantalla "Base de datos"
+// =====================================================================
+
 import * as SQLite from 'expo-sqlite';
 import { pacientesIniciales } from './Paciente';
 import { citasIniciales } from './Cita';
 
-// MODELO: base de datos SQL (SQLite) dentro del celular
-// Aquí están todas las consultas SQL; los ViewModels solo llaman estas funciones
-
-// Abre la base de datos (si no existe, la crea)
+// Abre el archivo medicitas.db dentro del celular (si no existe, lo crea)
 const db = SQLite.openDatabaseSync('medicitas.db');
 
-// Crea las tablas la primera vez
+// Crea las dos tablas si todavía no existen.
+// "citas.pacienteId" es la llave foránea que une cada cita con su paciente.
 db.execSync(`
   CREATE TABLE IF NOT EXISTS pacientes (
     id INTEGER PRIMARY KEY NOT NULL,
@@ -26,14 +38,16 @@ db.execSync(`
   );
 `);
 
-// Inserta los datos de prueba solo si la tabla de pacientes está vacía
+// Datos de prueba: solo se insertan si la tabla de pacientes está vacía (primera vez)
 const conteo = db.getFirstSync('SELECT COUNT(*) AS total FROM pacientes');
 if (conteo.total === 0) {
-  pacientesIniciales.forEach((p) => insertarPaciente(p));
-  citasIniciales.forEach((c) => insertarCita(c));
+  pacientesIniciales.forEach(insertarPaciente);
+  citasIniciales.forEach(insertarCita);
 }
 
-// ---------- PACIENTES ----------
+// ---------------- PACIENTES ----------------
+// Los "?" se reemplazan por los valores del arreglo, en orden.
+// Así se evita armar el SQL a mano con los datos.
 
 export function leerPacientes() {
   return db.getAllSync('SELECT * FROM pacientes');
@@ -47,13 +61,13 @@ export function actualizarPaciente(p) {
   db.runSync('UPDATE pacientes SET nombre = ?, telefono = ? WHERE id = ?', [p.nombre, p.telefono, p.id]);
 }
 
-// Borra al paciente y también sus citas
+// Primero borra las citas del paciente y luego al paciente
 export function borrarPaciente(id) {
   db.runSync('DELETE FROM citas WHERE pacienteId = ?', [id]);
   db.runSync('DELETE FROM pacientes WHERE id = ?', [id]);
 }
 
-// ---------- CITAS ----------
+// ---------------- CITAS ----------------
 
 export function leerCitas() {
   return db.getAllSync('SELECT * FROM citas');
@@ -75,4 +89,18 @@ export function actualizarCita(c) {
 
 export function borrarCita(id) {
   db.runSync('DELETE FROM citas WHERE id = ?', [id]);
+}
+
+// ---------------- CONSOLA SQL ----------------
+// Ejecuta un comando SQL escrito a mano en la pantalla "Base de datos"
+// (src/views/BaseDatosView.js → src/viewmodels/useBaseDatosViewModel.js → aquí).
+// Si es SELECT regresa las filas; si es UPDATE/DELETE/INSERT regresa cuántas filas cambió.
+// Si el comando está mal escrito, SQLite lanza un error que atrapa el ViewModel.
+export function ejecutarSQL(comando) {
+  const texto = comando.trim();
+  if (texto.toUpperCase().startsWith('SELECT')) {
+    return { filas: db.getAllSync(texto) };
+  }
+  const resultado = db.runSync(texto);
+  return { cambios: resultado.changes };
 }
