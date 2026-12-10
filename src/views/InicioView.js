@@ -1,15 +1,14 @@
 import { useState } from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Text, Button, IconButton, Chip, Dialog, Portal } from 'react-native-paper';
-import useCitasViewModel from '../viewmodels/useCitasViewModel';
 import { hoy, sumarDias, fechaBonita } from '../models/Cita';
 import { colores } from '../theme';
 
 // VISTA: citas del dia
 export default function InicioView(props) {
   const usuario = props.usuario;
+  const citasVM = props.citasVM;
   const esRecepcion = usuario.rol === 'recepcion';
-  const citasVM = useCitasViewModel();
 
   const [verDialogo, setVerDialogo] = useState(false);
   const [fecha, setFecha] = useState(hoy());
@@ -55,9 +54,10 @@ export default function InicioView(props) {
         <Chip selected={filtro === 'confirmada'} onPress={() => setFiltro('confirmada')}>Confirmadas · {confirmadas}</Chip>
       </View>
 
-      {/* El boton Nueva cita todavia no hace nada (historia 2.2.1) */}
       {esRecepcion ? (
-        <Button mode="contained" icon="plus" style={styles.boton}>Nueva cita</Button>
+        <Button mode="contained" icon="plus" onPress={props.alNuevaCita} style={styles.boton}>
+          Nueva cita
+        </Button>
       ) : (
         <Text style={styles.aviso}>Modo consulta: solo puedes ver las citas.</Text>
       )}
@@ -66,7 +66,7 @@ export default function InicioView(props) {
 
       {/* Tarjetas de las citas */}
       {lista.map((cita) => (
-        <View key={cita.id} style={styles.tarjeta}>
+        <Pressable key={cita.id} style={styles.tarjeta} onPress={() => props.alAbrirCita(cita.id)}>
           <Text style={styles.hora}>{cita.hora}</Text>
           <View style={{ flex: 1 }}>
             <Text style={styles.paciente}>{citasVM.buscarPaciente(cita.pacienteId).nombre}</Text>
@@ -75,7 +75,7 @@ export default function InicioView(props) {
           <Text style={cita.estado === 'confirmada' ? styles.confirmada : styles.pendiente}>
             {cita.estado === 'confirmada' ? 'Confirmada' : 'Pendiente'}
           </Text>
-        </View>
+        </Pressable>
       ))}
 
       {/* Dialogo para confirmar si quiere salir */}
