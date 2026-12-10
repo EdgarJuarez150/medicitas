@@ -1,13 +1,4 @@
-// MODELO: pacientes, citas de prueba y funciones para las fechas
-
-export const pacientes = [
-  { id: 1, nombre: 'Ana Torres', telefono: '351 123 4567' },
-  { id: 2, nombre: 'Carlos Herrera', telefono: '351 876 2210' },
-  { id: 3, nombre: 'Jorge Castillo', telefono: '351 402 3398' },
-  { id: 4, nombre: 'Luis Ramírez', telefono: '351 234 5678' },
-  { id: 5, nombre: 'Mariana López', telefono: '351 559 7812' },
-  { id: 6, nombre: 'Sofía Mendoza', telefono: '351 318 6604' },
-];
+// MODELO: citas de prueba, horarios y funciones para las fechas
 
 // Horarios del consultorio (cada 30 minutos)
 export const horarios = [

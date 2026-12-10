@@ -1,14 +1,21 @@
+import { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Text, Button, IconButton } from 'react-native-paper';
+import { Text, Button, IconButton, Dialog, Portal } from 'react-native-paper';
 import { fechaBonita } from '../models/Cita';
+import { formatoTelefono } from '../models/Paciente';
 import { colores } from '../theme';
 
 // VISTA: detalle de una cita
-// Confirmar y cancelar la cita se hacen en el Sprint 3
 export default function DetalleView(props) {
   const cita = props.citasVM.buscarCita(props.citaId);
+  const [verCancelar, setVerCancelar] = useState(false);
+
+  // Si la cita ya se borro no se dibuja nada
+  if (!cita) return null;
+
   const paciente = props.citasVM.buscarPaciente(cita.pacienteId);
   const esRecepcion = props.usuario.rol === 'recepcion';
+  const confirmada = cita.estado === 'confirmada';
 
   return (
     <View style={styles.contenedor}>
@@ -19,9 +26,9 @@ export default function DetalleView(props) {
 
       <View style={styles.tarjeta}>
         <Text style={styles.paciente}>{paciente.nombre}</Text>
-        <Text style={styles.telefono}>Tel. {paciente.telefono}</Text>
-        <Text style={cita.estado === 'confirmada' ? styles.confirmada : styles.pendiente}>
-          {cita.estado === 'confirmada' ? 'Confirmada' : 'Pendiente'}
+        <Text style={styles.telefono}>Tel. {formatoTelefono(paciente.telefono)}</Text>
+        <Text style={confirmada ? styles.confirmada : styles.pendiente}>
+          {confirmada ? 'Confirmada' : 'Pendiente'}
         </Text>
 
         <Text style={styles.etiqueta}>Fecha</Text>
@@ -33,12 +40,37 @@ export default function DetalleView(props) {
       </View>
 
       {esRecepcion ? (
-        <Button mode="contained" icon="pencil" onPress={props.alEditar}>
-          Editar cita
-        </Button>
+        <View style={{ gap: 10 }}>
+          <Button mode="contained" icon={confirmada ? 'undo' : 'check'} onPress={() => props.citasVM.cambiarEstado(cita.id)}>
+            {confirmada ? 'Marcar como pendiente' : 'Confirmar cita'}
+          </Button>
+          <Button mode="outlined" icon="pencil" onPress={props.alEditar}>
+            Editar cita
+          </Button>
+          <Button mode="outlined" icon="close" textColor="#B3261E" onPress={() => setVerCancelar(true)}>
+            Cancelar cita
+          </Button>
+        </View>
       ) : (
         <Text style={styles.aviso}>Modo consulta: no puedes modificar esta cita.</Text>
       )}
+
+      {/* Dialogo para confirmar que se quiere cancelar */}
+      <Portal>
+        <Dialog visible={verCancelar} onDismiss={() => setVerCancelar(false)}>
+          <Dialog.Title>¿Cancelar esta cita?</Dialog.Title>
+          <Dialog.Content>
+            <Text>
+              La cita de {paciente.nombre} del {fechaBonita(cita.fecha).toLowerCase()} a las {cita.hora} se
+              eliminará y el horario quedará libre.
+            </Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setVerCancelar(false)}>No, volver</Button>
+            <Button textColor="#B3261E" onPress={props.alCancelar}>Sí, cancelar</Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </View>
   );
 }
