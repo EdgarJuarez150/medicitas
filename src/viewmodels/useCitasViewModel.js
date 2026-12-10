@@ -1,24 +1,31 @@
 import { useState } from 'react';
-import { citasIniciales } from '../models/Cita';
-import { pacientesIniciales } from '../models/Paciente';
+import {
+  leerCitas, insertarCita, actualizarCita, borrarCita,
+  leerPacientes, insertarPaciente, actualizarPaciente, borrarPaciente,
+} from '../models/database';
 
 // VIEWMODEL: guarda las citas y los pacientes, y todas sus operaciones (CRUD)
 // Se crea en App.js para que todas las pantallas usen los mismos datos
+// Cada cambio se hace en la pantalla (useState) y también en la base de datos SQL
 export default function useCitasViewModel() {
-  const [citas, setCitas] = useState(citasIniciales);
-  const [pacientes, setPacientes] = useState(pacientesIniciales);
+  // Al abrir la app se cargan los datos desde la base de datos
+  const [citas, setCitas] = useState(() => leerCitas());
+  const [pacientes, setPacientes] = useState(() => leerPacientes());
 
   // ---------- CITAS ----------
 
   // Create: agrega una cita nueva (siempre empieza como pendiente)
   function agregarCita(datos) {
     const nueva = { ...datos, id: Date.now(), estado: 'pendiente' };
+    insertarCita(nueva);
     setCitas([...citas, nueva]);
   }
 
   // Update: cambia los datos de una cita
   function editarCita(id, datos) {
-    setCitas(citas.map((c) => (c.id === id ? { ...c, ...datos } : c)));
+    const editada = { ...buscarCita(id), ...datos };
+    actualizarCita(editada);
+    setCitas(citas.map((c) => (c.id === id ? editada : c)));
   }
 
   // Update: cambia entre pendiente y confirmada
@@ -29,6 +36,7 @@ export default function useCitasViewModel() {
 
   // Delete: cancela (borra) una cita y su horario queda libre
   function eliminarCita(id) {
+    borrarCita(id);
     setCitas(citas.filter((c) => c.id !== id));
   }
 
@@ -48,17 +56,21 @@ export default function useCitasViewModel() {
   // Create: agrega un paciente y lo regresa (para poder seleccionarlo)
   function agregarPaciente(datos) {
     const nuevo = { ...datos, id: Date.now() };
+    insertarPaciente(nuevo);
     setPacientes([...pacientes, nuevo]);
     return nuevo;
   }
 
   // Update: cambia los datos de un paciente
   function editarPaciente(id, datos) {
-    setPacientes(pacientes.map((p) => (p.id === id ? { ...p, ...datos } : p)));
+    const editado = { ...buscarPaciente(id), ...datos };
+    actualizarPaciente(editado);
+    setPacientes(pacientes.map((p) => (p.id === id ? editado : p)));
   }
 
-  // Delete: borra al paciente y tambien sus citas
+  // Delete: borra al paciente y también sus citas
   function eliminarPaciente(id) {
+    borrarPaciente(id);
     setPacientes(pacientes.filter((p) => p.id !== id));
     setCitas(citas.filter((c) => c.pacienteId !== id));
   }
@@ -68,7 +80,7 @@ export default function useCitasViewModel() {
     return pacientes.find((p) => p.id === id);
   }
 
-  // Cuantas citas tiene un paciente
+  // Cuántas citas tiene un paciente
   function citasDePaciente(id) {
     return citas.filter((c) => c.pacienteId === id).length;
   }
