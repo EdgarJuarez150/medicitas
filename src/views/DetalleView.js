@@ -2,9 +2,12 @@
 // ARCHIVO: src/views/DetalleView.js
 // CAPA: VISTA (lo que se ve)
 // QUÉ HACE: muestra el detalle de una cita y, para recepción, los botones
-//           Llamar, WhatsApp, Confirmar, Editar y Cancelar.
+//           de contacto, de estado, editar y cancelar.
 // USA:
-//   - src/viewmodels/useContactoViewModel.js → lógica de Llamar y WhatsApp
+//   - src/viewmodels/useDetalleViewModel.js  → reglas de estado y cancelar
+//   - src/viewmodels/useContactoViewModel.js → Llamar y WhatsApp
+//   - src/components/Encabezado.js     → flecha de regresar y título
+//   - src/components/EtiquetaEstado.js → etiqueta de color del estado
 //   - src/models/Cita.js     → fechaBonita()
 //   - src/models/Paciente.js → formatoTelefono()
 //   - src/theme.js           → colores
@@ -12,13 +15,15 @@
 //   - citaId  → id de la cita que se tocó en src/views/InicioView.js
 //   - citasVM → citas y pacientes (src/viewmodels/useCitasViewModel.js)
 //   - usuario → para saber si es recepción o doctor
-//   - alRegresar, alEditar, alCancelar → funciones de App.js
+//   - alRegresar → App.js regresa a Inicio · alEditar → App.js abre FormCitaView
 // =====================================================================
 
-import { useState } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Text, Button, IconButton, Dialog, Portal } from 'react-native-paper';
+import { View, ScrollView, StyleSheet } from 'react-native';
+import { Text, Button, Dialog, Portal } from 'react-native-paper';
+import useDetalleViewModel from '../viewmodels/useDetalleViewModel';
 import useContactoViewModel from '../viewmodels/useContactoViewModel';
+import Encabezado from '../components/Encabezado';
+import EtiquetaEstado from '../components/EtiquetaEstado';
 import { fechaBonita } from '../models/Cita';
 import { formatoTelefono } from '../models/Paciente';
 import { colores } from '../theme';
@@ -28,30 +33,29 @@ export default function DetalleView(props) {
   const cita = props.citasVM.buscarCita(props.citaId);
   const paciente = cita ? props.citasVM.buscarPaciente(cita.pacienteId) : null;
 
-  const [verCancelar, setVerCancelar] = useState(false); // diálogo "¿Cancelar esta cita?"
-  const contacto = useContactoViewModel(paciente, cita);  // → botones Llamar y WhatsApp
+  const vm = useDetalleViewModel(props.citasVM, cita);   // → estados y cancelar
+  const contacto = useContactoViewModel(paciente, cita); // → Llamar y WhatsApp
 
   // Si la cita o el paciente ya se borraron no se dibuja nada.
-  // (Va después de los useState porque React pide llamarlos siempre en el mismo orden.)
+  // (Va después de los hooks porque React pide llamarlos siempre en el mismo orden.)
   if (!cita || !paciente) return null;
 
   const esRecepcion = props.usuario.rol === 'recepcion';
-  const confirmada = cita.estado === 'confirmada';
+
+  // "Sí, cancelar": si la BD borró la cita, regresa a Inicio (→ App.js)
+  function confirmarCancelacion() {
+    if (vm.cancelar()) props.alRegresar();
+  }
 
   return (
-    <View style={styles.contenedor}>
-      <View style={styles.encabezado}>
-        <IconButton icon="chevron-left" onPress={props.alRegresar} />
-        <Text style={styles.titulo}>Detalle de cita</Text>
-      </View>
+    <ScrollView style={styles.fondo} contentContainerStyle={styles.contenedor}>
+      <Encabezado titulo="Detalle de cita" alRegresar={props.alRegresar} />
 
       {/* Tarjeta con los datos de la cita y del paciente */}
       <View style={styles.tarjeta}>
         <Text style={styles.paciente}>{paciente.nombre}</Text>
         <Text style={styles.telefono}>Tel. {formatoTelefono(paciente.telefono)}</Text>
-        <Text style={[styles.estado, confirmada ? styles.confirmada : styles.pendiente]}>
-          {confirmada ? 'Confirmada' : 'Pendiente'}
-        </Text>
+        <EtiquetaEstado estado={cita.estado} />
 
         <Text style={styles.etiqueta}>Fecha</Text>
         <Text style={styles.dato}>{fechaBonita(cita.fecha)}</Text>
@@ -61,36 +65,52 @@ export default function DetalleView(props) {
         <Text style={styles.dato}>{cita.motivo}</Text>
       </View>
 
-      {esRecepcion ? (
+      {/* Mensajes del resultado (recordatorio programado, permiso negado, error de la BD) */}
+      {vm.aviso !== '' && <Text style={styles.ok}>{vm.aviso}</Text>}
+      {vm.error !== '' && <Text style={styles.error}>{vm.error}</Text>}
+      {contacto.aviso !== '' && <Text style={styles.error} onPress={contacto.cerrarAviso}>{contacto.aviso}</Text>}
+
+      {!esRecepcion ? (
+        <Text style={styles.aviso}>Modo consulta: no puedes modificar esta cita.</Text>
+      ) : (
         <View style={{ gap: 10 }}>
           {/* Contactar al paciente → src/viewmodels/useContactoViewModel.js */}
           <View style={styles.fila}>
             <Button mode="contained-tonal" icon="phone" style={styles.mitad} onPress={contacto.llamar}>Llamar</Button>
             <Button mode="contained-tonal" icon="whatsapp" style={styles.mitad} onPress={contacto.enviarWhatsApp}>WhatsApp</Button>
           </View>
-          {contacto.aviso !== '' && (
-            <Text style={styles.error} onPress={contacto.cerrarAviso}>{contacto.aviso}</Text>
+
+          {vm.terminada ? (
+            // Cita terminada: solo se puede corregir el estado (regresarla a pendiente)
+            <Button mode="outlined" icon="undo" onPress={() => vm.cambiarEstado('pendiente')}>Corregir: regresar a pendiente</Button>
+          ) : (
+            <>
+              {/* Confirmar programa el recordatorio (pide permiso de notificaciones) */}
+              {cita.estado === 'confirmada' ? (
+                <Button mode="outlined" icon="undo" onPress={() => vm.cambiarEstado('pendiente')}>Marcar como pendiente</Button>
+              ) : (
+                <Button mode="contained" icon="check" onPress={() => vm.cambiarEstado('confirmada')}>Confirmar cita</Button>
+              )}
+
+              {/* Solo cuando ya llegó el día de la cita */}
+              {vm.yaLlego && (
+                <View style={styles.fila}>
+                  <Button mode="contained" icon="account-check" style={styles.mitad} onPress={() => vm.cambiarEstado('atendida')}>Atendida</Button>
+                  <Button mode="outlined" icon="account-cancel" textColor={colores.rojo} style={styles.mitad} onPress={() => vm.cambiarEstado('no_asistio')}>No asistió</Button>
+                </View>
+              )}
+
+              {/* → App.js abre src/views/FormCitaView.js con esta cita para editarla */}
+              <Button mode="outlined" icon="pencil" onPress={props.alEditar}>Editar cita</Button>
+              <Button mode="outlined" icon="close" textColor={colores.rojo} onPress={() => vm.setVerCancelar(true)}>Cancelar cita</Button>
+            </>
           )}
-
-          {/* → useCitasViewModel.js cambia el estado y lo guarda en la BD */}
-          <Button mode="contained" icon={confirmada ? 'undo' : 'check'} onPress={() => props.citasVM.cambiarEstado(cita.id)}>
-            {confirmada ? 'Marcar como pendiente' : 'Confirmar cita'}
-          </Button>
-
-          {/* → App.js abre src/views/FormCitaView.js con esta cita para editarla */}
-          <Button mode="outlined" icon="pencil" onPress={props.alEditar}>Editar cita</Button>
-
-          <Button mode="outlined" icon="close" textColor={colores.rojo} onPress={() => setVerCancelar(true)}>
-            Cancelar cita
-          </Button>
         </View>
-      ) : (
-        <Text style={styles.aviso}>Modo consulta: no puedes modificar esta cita.</Text>
       )}
 
-      {/* Diálogo de cancelar. "Sí, cancelar" → App.js (cancelarCita) → useCitasViewModel.js borra la cita */}
+      {/* Diálogo de cancelar. "Sí, cancelar" → useDetalleViewModel.js → useCitasViewModel.js → BD */}
       <Portal>
-        <Dialog visible={verCancelar} onDismiss={() => setVerCancelar(false)}>
+        <Dialog visible={vm.verCancelar} onDismiss={() => vm.setVerCancelar(false)}>
           <Dialog.Title>¿Cancelar esta cita?</Dialog.Title>
           <Dialog.Content>
             <Text>
@@ -99,29 +119,26 @@ export default function DetalleView(props) {
             </Text>
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={() => setVerCancelar(false)}>No, volver</Button>
-            <Button textColor={colores.rojo} onPress={props.alCancelar}>Sí, cancelar</Button>
+            <Button onPress={() => vm.setVerCancelar(false)}>No, volver</Button>
+            <Button textColor={colores.rojo} onPress={confirmarCancelacion}>Sí, cancelar</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  contenedor: { flex: 1, backgroundColor: colores.blanco, padding: 24, paddingTop: 50 },
-  encabezado: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  titulo: { fontSize: 22, fontWeight: 'bold', color: colores.verde },
-  tarjeta: { backgroundColor: colores.gris, borderRadius: 12, padding: 16, marginBottom: 20 },
+  fondo: { backgroundColor: colores.blanco },
+  contenedor: { padding: 24, paddingTop: 50, paddingBottom: 40 },
+  tarjeta: { backgroundColor: colores.gris, borderRadius: 12, padding: 16, marginBottom: 16, gap: 2 },
   paciente: { fontSize: 18, fontWeight: 'bold' },
   telefono: { color: colores.textoGris, marginBottom: 8 },
   etiqueta: { color: colores.textoGris, fontSize: 12, marginTop: 10 },
   dato: { fontWeight: 'bold' },
   fila: { flexDirection: 'row', gap: 10 },
   mitad: { flex: 1 },
-  error: { color: colores.rojo, textAlign: 'center' },
+  ok: { backgroundColor: colores.verdeClaro, color: colores.verde, borderRadius: 10, padding: 12, marginBottom: 12 },
+  error: { color: colores.rojo, textAlign: 'center', marginBottom: 12 },
   aviso: { backgroundColor: colores.verdeClaro, color: colores.verde, borderRadius: 10, padding: 14 },
-  estado: { alignSelf: 'flex-start', fontSize: 12, fontWeight: 'bold', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
-  confirmada: { backgroundColor: colores.verdeClaro, color: colores.verde },
-  pendiente: { backgroundColor: colores.amarillo, color: colores.amarilloTexto },
 });
