@@ -2,8 +2,13 @@ import { View, StyleSheet } from 'react-native';
 import { Text, TextInput, Button } from 'react-native-paper';
 import useLoginViewModel from '../viewmodels/useLoginViewModel';
 import { colores } from '../theme';
+import { Usuario } from '../models/Usuario';
 
-export default function LoginView(props) {
+interface Props {
+  alEntrar: (usuario: Usuario) => void;
+}
+
+export default function LoginView(props: Props) {
   const vm = useLoginViewModel(props.alEntrar);
 
   return (

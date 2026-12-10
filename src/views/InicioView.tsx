@@ -1,17 +1,30 @@
 import { useState } from 'react';
 import { View, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Text, Button, IconButton, Chip, Dialog, Portal } from 'react-native-paper';
-import useInicioViewModel from '../viewmodels/useInicioViewModel';
+import useInicioViewModel, { Filtro } from '../viewmodels/useInicioViewModel';
+import { CitasVM } from '../viewmodels/useCitasViewModel';
+import { Usuario } from '../models/Usuario';
 import EtiquetaEstado from '../components/EtiquetaEstado';
 import { fechaBonita } from '../models/Cita';
 import { colores } from '../theme';
 
-const filtros = [
+const filtros: [Filtro, string][] = [
   ['todas', 'Todas'], ['pendiente', 'Pendientes'], ['confirmada', 'Confirmadas'],
   ['atendida', 'Atendidas'], ['no_asistio', 'No asistió'],
 ];
 
-export default function InicioView(props) {
+interface Props {
+  usuario: Usuario;
+  citasVM: CitasVM;
+  alSalir: () => void;
+  alAbrirCita: (id: number) => void;
+  alNuevaCita: () => void;
+  alPacientes: () => void;
+  alUbicacion: () => void;
+  alCambiarContrasena: () => void;
+}
+
+export default function InicioView(props: Props) {
   const { usuario, citasVM } = props;
   const esRecepcion = usuario.rol === 'recepcion';
   const vm = useInicioViewModel(citasVM);
@@ -24,7 +37,10 @@ export default function InicioView(props) {
           <Text style={styles.rol}>MediCitas · {esRecepcion ? 'Recepción' : 'Doctor'}</Text>
           <Text style={styles.nombre}>{usuario.nombre}</Text>
         </View>
-        <IconButton icon="logout" onPress={() => setVerSalir(true)} />
+        <View style={styles.iconos}>
+          <IconButton icon="key-variant" onPress={props.alCambiarContrasena} />
+          <IconButton icon="logout" onPress={() => setVerSalir(true)} />
+        </View>
       </View>
 
       <Text style={styles.titulo}>{vm.esHoy ? 'Citas de hoy' : 'Citas del día'}</Text>
@@ -108,6 +124,7 @@ const styles = StyleSheet.create({
   fondo: { backgroundColor: colores.blanco },
   contenedor: { padding: 24, paddingTop: 60 },
   encabezado: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  iconos: { flexDirection: 'row' },
   rol: { color: colores.verde, fontWeight: 'bold' },
   nombre: { color: colores.textoGris },
   titulo: { fontSize: 26, fontWeight: 'bold', marginBottom: 12 },

@@ -1,6 +1,22 @@
 import * as Crypto from 'expo-crypto';
 
-export const usuariosIniciales = [
+export type Rol = 'recepcion' | 'doctor';
+
+export interface Usuario {
+  id: number;
+  nombre: string;
+  correo: string;
+  rol: Rol;
+}
+
+interface UsuarioInicial {
+  nombre: string;
+  correo: string;
+  contrasena: string;
+  rol: Rol;
+}
+
+export const usuariosIniciales: UsuarioInicial[] = [
   {
     nombre: 'Recepción',
     correo: 'recepcion@medicitas.com',
@@ -15,6 +31,6 @@ export const usuariosIniciales = [
   },
 ];
 
-export function cifrar(contrasena) {
+export function cifrar(contrasena: string): Promise<string> {
   return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, contrasena);
 }

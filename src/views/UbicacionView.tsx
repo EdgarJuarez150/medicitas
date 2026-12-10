@@ -5,7 +5,7 @@ import useUbicacionViewModel from '../viewmodels/useUbicacionViewModel';
 import Encabezado from '../components/Encabezado';
 import { colores } from '../theme';
 
-export default function UbicacionView(props) {
+export default function UbicacionView(props: { alRegresar: () => void }) {
   const vm = useUbicacionViewModel();
   const { clinica } = vm;
 

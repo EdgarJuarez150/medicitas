@@ -4,8 +4,16 @@ import { Text, Button, IconButton, TextInput } from 'react-native-paper';
 import { formatoTelefono } from '../models/Paciente';
 import Encabezado from '../components/Encabezado';
 import { colores } from '../theme';
+import { CitasVM } from '../viewmodels/useCitasViewModel';
 
-export default function PacientesView(props) {
+interface Props {
+  citasVM: CitasVM;
+  alRegresar: () => void;
+  alAbrirPaciente: (id: number) => void;
+  alNuevoPaciente: () => void;
+}
+
+export default function PacientesView(props: Props) {
   const pacientes = props.citasVM.pacientes;
   const [busqueda, setBusqueda] = useState('');
 

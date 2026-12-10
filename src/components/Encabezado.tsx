@@ -2,7 +2,12 @@ import { View, StyleSheet } from 'react-native';
 import { Text, IconButton } from 'react-native-paper';
 import { colores } from '../theme';
 
-export default function Encabezado({ titulo, alRegresar }) {
+interface Props {
+  titulo: string;
+  alRegresar: () => void;
+}
+
+export default function Encabezado({ titulo, alRegresar }: Props) {
   return (
     <View style={styles.encabezado}>
       <IconButton icon="chevron-left" onPress={alRegresar} />

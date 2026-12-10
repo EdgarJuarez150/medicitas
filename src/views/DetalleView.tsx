@@ -7,8 +7,18 @@ import EtiquetaEstado from '../components/EtiquetaEstado';
 import { fechaBonita } from '../models/Cita';
 import { formatoTelefono } from '../models/Paciente';
 import { colores } from '../theme';
+import { CitasVM } from '../viewmodels/useCitasViewModel';
+import { Usuario } from '../models/Usuario';
 
-export default function DetalleView(props) {
+interface Props {
+  citaId: number | null;
+  citasVM: CitasVM;
+  usuario: Usuario;
+  alRegresar: () => void;
+  alEditar: () => void;
+}
+
+export default function DetalleView(props: Props) {
   const cita = props.citasVM.buscarCita(props.citaId);
   const paciente = cita ? props.citasVM.buscarPaciente(cita.pacienteId) : null;
 

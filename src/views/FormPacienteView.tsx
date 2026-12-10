@@ -3,10 +3,11 @@ import { Text, TextInput, Button, Dialog, Portal } from 'react-native-paper';
 import useFormPacienteViewModel from '../viewmodels/useFormPacienteViewModel';
 import Encabezado from '../components/Encabezado';
 import EtiquetaEstado from '../components/EtiquetaEstado';
-import { fechaBonita } from '../models/Cita';
+import { fechaBonita, Cita } from '../models/Cita';
+import { CitasVM } from '../viewmodels/useCitasViewModel';
 import { colores } from '../theme';
 
-function ListaCitas({ titulo, citas }) {
+function ListaCitas({ titulo, citas }: { titulo: string; citas: Cita[] }) {
   return (
     <View style={styles.seccion}>
       <Text style={styles.etiqueta}>{titulo} · {citas.length}</Text>
@@ -24,7 +25,13 @@ function ListaCitas({ titulo, citas }) {
   );
 }
 
-export default function FormPacienteView(props) {
+interface Props {
+  pacienteId: number | null;
+  citasVM: CitasVM;
+  alRegresar: () => void;
+}
+
+export default function FormPacienteView(props: Props) {
   const vm = useFormPacienteViewModel(props.citasVM, props.pacienteId);
 
   function confirmarEliminar() {

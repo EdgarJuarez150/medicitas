@@ -4,13 +4,18 @@ import {
   leerPacientes, insertarPaciente, actualizarPaciente, borrarPaciente, traducirError,
 } from '../models/database';
 import { programarRecordatorio, cancelarRecordatorio } from '../models/Notificaciones';
+import { Cita, Estado } from '../models/Cita';
+import { Paciente } from '../models/Paciente';
+
+export type DatosCita = Omit<Cita, 'id' | 'estado'>;
+export type DatosPaciente = Omit<Paciente, 'id'>;
 
 export default function useCitasViewModel() {
-  const [citas, setCitas] = useState(() => leerCitas());
-  const [pacientes, setPacientes] = useState(() => leerPacientes());
+  const [citas, setCitas] = useState<Cita[]>(() => leerCitas());
+  const [pacientes, setPacientes] = useState<Paciente[]>(() => leerPacientes());
 
-  function agregarCita(datos) {
-    const nueva = { ...datos, id: Date.now(), estado: 'pendiente' };
+  function agregarCita(datos: DatosCita): string {
+    const nueva: Cita = { ...datos, id: Date.now(), estado: 'pendiente' };
     try {
       insertarCita(nueva);
     } catch (e) {
@@ -20,8 +25,10 @@ export default function useCitasViewModel() {
     return '';
   }
 
-  function editarCita(id, datos) {
-    const editada = { ...buscarCita(id), ...datos };
+  function editarCita(id: number, datos: Partial<Cita>): string {
+    const actual = buscarCita(id);
+    if (!actual) return 'La cita ya no existe.';
+    const editada: Cita = { ...actual, ...datos };
     try {
       actualizarCita(editada);
     } catch (e) {
@@ -32,8 +39,10 @@ export default function useCitasViewModel() {
     return '';
   }
 
-  async function cambiarEstado(id, estado) {
-    const cita = { ...buscarCita(id), estado };
+  async function cambiarEstado(id: number, estado: Estado): Promise<string> {
+    const actual = buscarCita(id);
+    if (!actual) return 'La cita ya no existe.';
+    const cita: Cita = { ...actual, estado };
     try {
       actualizarCita(cita);
     } catch (e) {
@@ -46,7 +55,7 @@ export default function useCitasViewModel() {
     return '';
   }
 
-  function eliminarCita(id) {
+  function eliminarCita(id: number): string {
     try {
       borrarCita(id);
     } catch (e) {
@@ -57,16 +66,16 @@ export default function useCitasViewModel() {
     return '';
   }
 
-  function buscarCita(id) {
+  function buscarCita(id: number | null): Cita | undefined {
     return citas.find((c) => c.id === id);
   }
 
-  function horarioOcupado(fecha, hora, idIgnorar) {
+  function horarioOcupado(fecha: string, hora: string, idIgnorar: number | null): boolean {
     return citas.some((c) => c.fecha === fecha && c.hora === hora && c.id !== idIgnorar);
   }
 
-  function agregarPaciente(datos) {
-    const nuevo = { ...datos, id: Date.now() };
+  function agregarPaciente(datos: DatosPaciente): { error: string; paciente: Paciente | null } {
+    const nuevo: Paciente = { ...datos, id: Date.now() };
     try {
       insertarPaciente(nuevo);
     } catch (e) {
@@ -76,8 +85,10 @@ export default function useCitasViewModel() {
     return { error: '', paciente: nuevo };
   }
 
-  function editarPaciente(id, datos) {
-    const editado = { ...buscarPaciente(id), ...datos };
+  function editarPaciente(id: number, datos: DatosPaciente): string {
+    const actual = buscarPaciente(id);
+    if (!actual) return 'El paciente ya no existe.';
+    const editado: Paciente = { ...actual, ...datos };
     try {
       actualizarPaciente(editado);
     } catch (e) {
@@ -87,7 +98,7 @@ export default function useCitasViewModel() {
     return '';
   }
 
-  function eliminarPaciente(id) {
+  function eliminarPaciente(id: number): string {
     try {
       borrarPaciente(id);
     } catch (e) {
@@ -99,11 +110,11 @@ export default function useCitasViewModel() {
     return '';
   }
 
-  function buscarPaciente(id) {
+  function buscarPaciente(id: number | null): Paciente | undefined {
     return pacientes.find((p) => p.id === id);
   }
 
-  function citasDePaciente(id) {
+  function citasDePaciente(id: number): Cita[] {
     return citas.filter((c) => c.pacienteId === id);
   }
 
@@ -112,3 +123,5 @@ export default function useCitasViewModel() {
     pacientes, agregarPaciente, editarPaciente, eliminarPaciente, buscarPaciente, citasDePaciente,
   };
 }
+
+export type CitasVM = ReturnType<typeof useCitasViewModel>;

@@ -1,41 +1,43 @@
 import { useState } from 'react';
 import { validarPaciente } from '../models/Paciente';
-import { hoy } from '../models/Cita';
+import { hoy, Cita } from '../models/Cita';
+import { CitasVM } from './useCitasViewModel';
 
-export default function useFormPacienteViewModel(citasVM, pacienteId) {
-  const original = pacienteId ? citasVM.buscarPaciente(pacienteId) : null;
-  const editando = Boolean(original);
+export default function useFormPacienteViewModel(citasVM: CitasVM, pacienteId: number | null) {
+  const original = pacienteId ? citasVM.buscarPaciente(pacienteId) : undefined;
+  const editando = original !== undefined;
 
-  const [nombre, setNombre] = useState(editando ? original.nombre : '');
-  const [telefono, setTelefono] = useState(editando ? original.telefono : '');
+  const [nombre, setNombre] = useState(original?.nombre ?? '');
+  const [telefono, setTelefono] = useState(original?.telefono ?? '');
   const [error, setError] = useState('');
   const [listo, setListo] = useState(false);
   const [verEliminar, setVerEliminar] = useState(false);
 
-  function cambiarNombre(texto) {
+  function cambiarNombre(texto: string): void {
     setNombre(texto);
     setError('');
   }
 
-  function cambiarTelefono(texto) {
+  function cambiarTelefono(texto: string): void {
     setTelefono(texto.replace(/[^0-9]/g, '').slice(0, 10));
     setError('');
   }
 
-  function guardar() {
-    const mensaje = validarPaciente(nombre, telefono, citasVM.pacientes, editando ? original.id : null);
+  function guardar(): void {
+    const mensaje = validarPaciente(nombre, telefono, citasVM.pacientes, original?.id ?? null);
     if (mensaje !== '') return setError(mensaje);
 
     const datos = { nombre: nombre.trim(), telefono };
-    const errorBD = editando ? citasVM.editarPaciente(original.id, datos) : citasVM.agregarPaciente(datos).error;
+    const errorBD = original ? citasVM.editarPaciente(original.id, datos) : citasVM.agregarPaciente(datos).error;
     if (errorBD !== '') return setError(errorBD);
 
     setListo(true);
   }
 
-  function eliminar() {
-    const errorBD = citasVM.eliminarPaciente(original.id);
+  function eliminar(): boolean {
     setVerEliminar(false);
+    if (!original) return false;
+    const errorBD = citasVM.eliminarPaciente(original.id);
     if (errorBD !== '') {
       setError(errorBD);
       return false;
@@ -43,8 +45,8 @@ export default function useFormPacienteViewModel(citasVM, pacienteId) {
     return true;
   }
 
-  const citas = editando ? citasVM.citasDePaciente(original.id) : [];
-  const clave = (c) => c.fecha + ' ' + c.hora;
+  const citas: Cita[] = original ? citasVM.citasDePaciente(original.id) : [];
+  const clave = (c: Cita): string => c.fecha + ' ' + c.hora;
   const proximas = citas.filter((c) => c.fecha >= hoy()).sort((a, b) => clave(a).localeCompare(clave(b)));
   const anteriores = citas.filter((c) => c.fecha < hoy()).sort((a, b) => clave(b).localeCompare(clave(a)));
 

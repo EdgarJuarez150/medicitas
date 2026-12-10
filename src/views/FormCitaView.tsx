@@ -4,8 +4,16 @@ import useFormCitaViewModel from '../viewmodels/useFormCitaViewModel';
 import Encabezado from '../components/Encabezado';
 import { horarios, fechaBonita } from '../models/Cita';
 import { colores } from '../theme';
+import { CitasVM } from '../viewmodels/useCitasViewModel';
 
-export default function FormCitaView(props) {
+interface Props {
+  citaId: number | null;
+  citasVM: CitasVM;
+  alRegresar: () => void;
+  alTerminar: () => void;
+}
+
+export default function FormCitaView(props: Props) {
   const vm = useFormCitaViewModel(props.citasVM, props.citaId);
 
   return (

@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { cifrar } from '../models/Usuario';
+import { cifrar, Usuario } from '../models/Usuario';
 import { buscarUsuario } from '../models/database';
 
-export default function useLoginViewModel(alEntrar) {
+export default function useLoginViewModel(alEntrar: (usuario: Usuario) => void) {
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [verContrasena, setVerContrasena] = useState(false);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
-  async function entrar() {
+  async function entrar(): Promise<void> {
     if (correo === '' || contrasena === '') {
       setError('Escribe tu correo y contraseña.');
       return;

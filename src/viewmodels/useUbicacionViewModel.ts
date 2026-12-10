@@ -5,7 +5,7 @@ import { clinica } from '../models/Clinica';
 export default function useUbicacionViewModel() {
   const [aviso, setAviso] = useState('');
 
-  function comoLlegar() {
+  function comoLlegar(): void {
     const destino = clinica.latitud + ',' + clinica.longitud;
     const enlace = Platform.OS === 'ios'
       ? 'http://maps.apple.com/?daddr=' + destino
