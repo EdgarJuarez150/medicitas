@@ -1,17 +1,17 @@
 // =====================================================================
-// ARCHIVO: src/views/FormCitaView.js
+// ARCHIVO: src/views/FormCitaView.tsx
 // CAPA: VISTA (lo que se ve)
 // QUÉ HACE: formulario de "Nueva cita" y "Editar cita": paciente, fecha,
 //           horarios, motivo y el diálogo para registrar un paciente nuevo.
 // USA:
-//   - src/viewmodels/useFormCitaViewModel.js → toda la lógica del formulario
-//   - src/components/Encabezado.js → flecha de regresar y título
-//   - src/models/Cita.js → horarios (botones de hora) y fechaBonita()
-//   - src/theme.js       → colores
-// RECIBE DE App.js (props):
+//   - src/viewmodels/useFormCitaViewModel.ts → toda la lógica del formulario
+//   - src/components/Encabezado.tsx → flecha de regresar y título
+//   - src/models/Cita.ts → horarios (botones de hora) y fechaBonita()
+//   - src/theme.ts       → colores
+// RECIBE DE App.tsx (props):
 //   - citaId  → null si es nueva, o el id de la cita a editar (viene de DetalleView)
-//   - citasVM → src/viewmodels/useCitasViewModel.js (se le pasa al ViewModel)
-//   - alRegresar, alTerminar → App.js (cerrarFormulario) regresa a Inicio o al Detalle
+//   - citasVM → src/viewmodels/useCitasViewModel.ts (se le pasa al ViewModel)
+//   - alRegresar, alTerminar → App.tsx (cerrarFormulario) regresa a Inicio o al Detalle
 // =====================================================================
 
 import { View, ScrollView, Pressable, StyleSheet } from 'react-native';
@@ -20,9 +20,17 @@ import useFormCitaViewModel from '../viewmodels/useFormCitaViewModel';
 import Encabezado from '../components/Encabezado';
 import { horarios, fechaBonita } from '../models/Cita';
 import { colores } from '../theme';
+import { CitasVM } from '../viewmodels/useCitasViewModel';
 
-export default function FormCitaView(props) {
-  // → Crea el ViewModel con las citas de App.js y la cita a editar (o null)
+interface Props {
+  citaId: number | null; // null = cita nueva
+  citasVM: CitasVM;
+  alRegresar: () => void;
+  alTerminar: () => void;
+}
+
+export default function FormCitaView(props: Props) {
+  // → Crea el ViewModel con las citas de App.tsx y la cita a editar (o null)
   const vm = useFormCitaViewModel(props.citasVM, props.citaId);
 
   return (
@@ -66,9 +74,9 @@ export default function FormCitaView(props) {
         <IconButton icon="chevron-right" onPress={() => vm.cambiarFecha(1)} />
       </View>
 
-      {/* HORARIOS: un botón por cada hora de src/models/Cita.js.
+      {/* HORARIOS: un botón por cada hora de src/models/Cita.ts.
           Se ven grises y no se pueden tocar si ya pasaron (hoy) o si otra cita los ocupa
-          (vm.noDisponible → useFormCitaViewModel.js → useCitasViewModel.js) */}
+          (vm.noDisponible → useFormCitaViewModel.ts → useCitasViewModel.ts) */}
       <Text style={styles.etiqueta}>Horario</Text>
       <View style={styles.rejilla}>
         {horarios.map((h) => {
@@ -96,14 +104,14 @@ export default function FormCitaView(props) {
 
       <Text style={styles.error}>{vm.error}</Text>
 
-      {/* → guardar() de useFormCitaViewModel.js → useCitasViewModel.js → BD.
+      {/* → guardar() de useFormCitaViewModel.ts → useCitasViewModel.ts → BD.
           Si la BD rechaza la cita (UNIQUE fecha+hora), el error sale en rojo arriba. */}
       <Button mode="contained" onPress={vm.guardar}>
         {vm.editando ? 'Guardar cambios' : 'Guardar cita'}
       </Button>
 
       <Portal>
-        {/* Diálogo "Nuevo paciente": Guardar → vm.registrarPaciente (valida con src/models/Paciente.js) */}
+        {/* Diálogo "Nuevo paciente": Guardar → vm.registrarPaciente (valida con src/models/Paciente.ts) */}
         <Dialog visible={vm.verNuevoPaciente} onDismiss={() => vm.setVerNuevoPaciente(false)}>
           <Dialog.Title>Nuevo paciente</Dialog.Title>
           <Dialog.Content>
@@ -124,7 +132,7 @@ export default function FormCitaView(props) {
           </Dialog.Actions>
         </Dialog>
 
-        {/* Diálogo "¡Listo!": Aceptar → App.js (cerrarFormulario) */}
+        {/* Diálogo "¡Listo!": Aceptar → App.tsx (cerrarFormulario) */}
         <Dialog visible={vm.listo} dismissable={false}>
           <Dialog.Title>¡Listo!</Dialog.Title>
           <Dialog.Content>

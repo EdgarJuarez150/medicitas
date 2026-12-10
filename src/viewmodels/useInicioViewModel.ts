@@ -1,22 +1,26 @@
 // =====================================================================
-// ARCHIVO: src/viewmodels/useInicioViewModel.js
+// ARCHIVO: src/viewmodels/useInicioViewModel.ts
 // CAPA: VIEWMODEL (lógica)
 // QUÉ HACE: lógica de la pantalla principal: fecha elegida, filtro,
 //           citas del día ordenadas y el resumen del día (asistencia).
 // USA:
-//   - src/models/Cita.js → hoy() y sumarDias()
-//   - citasVM (src/viewmodels/useCitasViewModel.js, llega desde App.js → InicioView)
+//   - src/models/Cita.ts → hoy(), sumarDias() y el tipo Estado
+//   - citasVM (src/viewmodels/useCitasViewModel.ts, llega desde App.tsx → InicioView)
 //       → lista de citas
 // LO USA:
-//   - src/views/InicioView.js
+//   - src/views/InicioView.tsx
 // =====================================================================
 
 import { useState } from 'react';
-import { hoy, sumarDias } from '../models/Cita';
+import { hoy, sumarDias, Estado } from '../models/Cita';
+import { CitasVM } from './useCitasViewModel';
 
-export default function useInicioViewModel(citasVM) {
+// El filtro puede ser 'todas' o uno de los 4 estados
+export type Filtro = 'todas' | Estado;
+
+export default function useInicioViewModel(citasVM: CitasVM) {
   const [fecha, setFecha] = useState(hoy());
-  const [filtro, setFiltro] = useState('todas'); // 'todas' o uno de los 4 estados
+  const [filtro, setFiltro] = useState<Filtro>('todas');
 
   // Citas de la fecha elegida, ordenadas por hora ('09:00' antes que '10:30')
   const citasDelDia = citasVM.citas
@@ -24,7 +28,7 @@ export default function useInicioViewModel(citasVM) {
     .sort((a, b) => a.hora.localeCompare(b.hora));
 
   // Cuántas citas hay de un estado en el día (para los filtros y el resumen)
-  const contar = (estado) => citasDelDia.filter((c) => c.estado === estado).length;
+  const contar = (estado: Estado): number => citasDelDia.filter((c) => c.estado === estado).length;
 
   // RESUMEN DEL DÍA: % de asistencia = atendidas entre las que ya se cerraron (atendidas + faltas).
   // Es el dato que le importa al consultorio: cuántos pacientes faltan.

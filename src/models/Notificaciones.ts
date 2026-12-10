@@ -1,18 +1,20 @@
 // =====================================================================
-// ARCHIVO: src/models/Notificaciones.js
+// ARCHIVO: src/models/Notificaciones.ts
 // CAPA: MODELO (acceso a un recurso del celular)
 // QUÉ HACE: pide permiso de notificaciones y programa o cancela el
 //           recordatorio de una cita (1 hora antes).
 // USA:
 //   - expo-notifications (librería) → notificaciones locales del celular
-//   - src/models/Cita.js            → fechaHora() y fechaBonita()
+//   - src/models/Cita.ts            → tipo Cita, fechaHora() y fechaBonita()
+//   - src/models/Paciente.ts        → tipo Paciente
 // LO USA:
-//   - src/viewmodels/useCitasViewModel.js → al confirmar, editar, cambiar estado,
+//   - src/viewmodels/useCitasViewModel.ts → al confirmar, editar, cambiar estado,
 //     cancelar una cita o eliminar un paciente
 // =====================================================================
 
 import * as Notifications from 'expo-notifications';
-import { fechaHora, fechaBonita } from './Cita';
+import { Cita, fechaHora, fechaBonita } from './Cita';
+import { Paciente } from './Paciente';
 
 // Muestra la notificación aunque la app esté abierta en ese momento
 Notifications.setNotificationHandler({
@@ -28,11 +30,11 @@ const MINUTOS_ANTES = 60; // el recordatorio sale 1 hora antes de la cita
 
 // Cada recordatorio usa el id de su cita como nombre ('cita-15').
 // Así se puede cancelar después sin guardar nada extra en la BD.
-const nombreRecordatorio = (citaId) => 'cita-' + citaId;
+const nombreRecordatorio = (citaId: number): string => 'cita-' + citaId;
 
 // Pide permiso (solo la primera vez sale el mensaje del sistema).
 // Regresa true si el usuario lo dio.
-async function tienePermiso() {
+async function tienePermiso(): Promise<boolean> {
   const actual = await Notifications.getPermissionsAsync();
   if (actual.granted) return true;
   const respuesta = await Notifications.requestPermissionsAsync();
@@ -41,8 +43,8 @@ async function tienePermiso() {
 
 // Programa el recordatorio de una cita confirmada.
 // Regresa '' si se programó, o un aviso explicando por qué no.
-// ← La llama src/viewmodels/useCitasViewModel.js (cambiarEstado y editarCita)
-export async function programarRecordatorio(cita, paciente) {
+// ← La llama src/viewmodels/useCitasViewModel.ts (cambiarEstado y editarCita)
+export async function programarRecordatorio(cita: Cita, paciente: Paciente | undefined): Promise<string> {
   try {
     const cuando = new Date(fechaHora(cita).getTime() - MINUTOS_ANTES * 60 * 1000);
     if (cuando <= new Date()) {
@@ -58,7 +60,8 @@ export async function programarRecordatorio(cita, paciente) {
       identifier: nombreRecordatorio(cita.id),
       content: {
         title: 'Cita en 1 hora',
-        body: paciente.nombre + ' · ' + fechaBonita(cita.fecha) + ' a las ' + cita.hora + ' · ' + cita.motivo,
+        body: (paciente ? paciente.nombre : 'Paciente') + ' · ' + fechaBonita(cita.fecha) +
+          ' a las ' + cita.hora + ' · ' + cita.motivo,
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: cuando },
     });
@@ -69,8 +72,8 @@ export async function programarRecordatorio(cita, paciente) {
 }
 
 // Quita el recordatorio de una cita (si no había, no pasa nada).
-// ← La llama src/viewmodels/useCitasViewModel.js
-export async function cancelarRecordatorio(citaId) {
+// ← La llama src/viewmodels/useCitasViewModel.ts
+export async function cancelarRecordatorio(citaId: number): Promise<void> {
   try {
     await Notifications.cancelScheduledNotificationAsync(nombreRecordatorio(citaId));
   } catch (e) {

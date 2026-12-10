@@ -1,21 +1,21 @@
 // =====================================================================
-// ARCHIVO: src/views/DetalleView.js
+// ARCHIVO: src/views/DetalleView.tsx
 // CAPA: VISTA (lo que se ve)
 // QUÉ HACE: muestra el detalle de una cita y, para recepción, los botones
 //           de contacto, de estado, editar y cancelar.
 // USA:
-//   - src/viewmodels/useDetalleViewModel.js  → reglas de estado y cancelar
-//   - src/viewmodels/useContactoViewModel.js → Llamar y WhatsApp
-//   - src/components/Encabezado.js     → flecha de regresar y título
-//   - src/components/EtiquetaEstado.js → etiqueta de color del estado
-//   - src/models/Cita.js     → fechaBonita()
-//   - src/models/Paciente.js → formatoTelefono()
-//   - src/theme.js           → colores
-// RECIBE DE App.js (props):
-//   - citaId  → id de la cita que se tocó en src/views/InicioView.js
-//   - citasVM → citas y pacientes (src/viewmodels/useCitasViewModel.js)
+//   - src/viewmodels/useDetalleViewModel.ts  → reglas de estado y cancelar
+//   - src/viewmodels/useContactoViewModel.ts → Llamar y WhatsApp
+//   - src/components/Encabezado.tsx     → flecha de regresar y título
+//   - src/components/EtiquetaEstado.tsx → etiqueta de color del estado
+//   - src/models/Cita.ts     → fechaBonita()
+//   - src/models/Paciente.ts → formatoTelefono()
+//   - src/theme.ts           → colores
+// RECIBE DE App.tsx (props):
+//   - citaId  → id de la cita que se tocó en src/views/InicioView.tsx
+//   - citasVM → citas y pacientes (src/viewmodels/useCitasViewModel.ts)
 //   - usuario → para saber si es recepción o doctor
-//   - alRegresar → App.js regresa a Inicio · alEditar → App.js abre FormCitaView
+//   - alRegresar → App.tsx regresa a Inicio · alEditar → App.tsx abre FormCitaView
 // =====================================================================
 
 import { View, ScrollView, StyleSheet } from 'react-native';
@@ -27,9 +27,19 @@ import EtiquetaEstado from '../components/EtiquetaEstado';
 import { fechaBonita } from '../models/Cita';
 import { formatoTelefono } from '../models/Paciente';
 import { colores } from '../theme';
+import { CitasVM } from '../viewmodels/useCitasViewModel';
+import { Usuario } from '../models/Usuario';
 
-export default function DetalleView(props) {
-  // → Busca la cita y su paciente en useCitasViewModel.js
+interface Props {
+  citaId: number | null;
+  citasVM: CitasVM;
+  usuario: Usuario;
+  alRegresar: () => void;
+  alEditar: () => void;
+}
+
+export default function DetalleView(props: Props) {
+  // → Busca la cita y su paciente en useCitasViewModel.ts
   const cita = props.citasVM.buscarCita(props.citaId);
   const paciente = cita ? props.citasVM.buscarPaciente(cita.pacienteId) : null;
 
@@ -42,7 +52,7 @@ export default function DetalleView(props) {
 
   const esRecepcion = props.usuario.rol === 'recepcion';
 
-  // "Sí, cancelar": si la BD borró la cita, regresa a Inicio (→ App.js)
+  // "Sí, cancelar": si la BD borró la cita, regresa a Inicio (→ App.tsx)
   function confirmarCancelacion() {
     if (vm.cancelar()) props.alRegresar();
   }
@@ -74,7 +84,7 @@ export default function DetalleView(props) {
         <Text style={styles.aviso}>Modo consulta: no puedes modificar esta cita.</Text>
       ) : (
         <View style={{ gap: 10 }}>
-          {/* Contactar al paciente → src/viewmodels/useContactoViewModel.js */}
+          {/* Contactar al paciente → src/viewmodels/useContactoViewModel.ts */}
           <View style={styles.fila}>
             <Button mode="contained-tonal" icon="phone" style={styles.mitad} onPress={contacto.llamar}>Llamar</Button>
             <Button mode="contained-tonal" icon="whatsapp" style={styles.mitad} onPress={contacto.enviarWhatsApp}>WhatsApp</Button>
@@ -100,7 +110,7 @@ export default function DetalleView(props) {
                 </View>
               )}
 
-              {/* → App.js abre src/views/FormCitaView.js con esta cita para editarla */}
+              {/* → App.tsx abre src/views/FormCitaView.tsx con esta cita para editarla */}
               <Button mode="outlined" icon="pencil" onPress={props.alEditar}>Editar cita</Button>
               <Button mode="outlined" icon="close" textColor={colores.rojo} onPress={() => vm.setVerCancelar(true)}>Cancelar cita</Button>
             </>
@@ -108,7 +118,7 @@ export default function DetalleView(props) {
         </View>
       )}
 
-      {/* Diálogo de cancelar. "Sí, cancelar" → useDetalleViewModel.js → useCitasViewModel.js → BD */}
+      {/* Diálogo de cancelar. "Sí, cancelar" → useDetalleViewModel.ts → useCitasViewModel.ts → BD */}
       <Portal>
         <Dialog visible={vm.verCancelar} onDismiss={() => vm.setVerCancelar(false)}>
           <Dialog.Title>¿Cancelar esta cita?</Dialog.Title>

@@ -1,18 +1,18 @@
 // =====================================================================
-// ARCHIVO: src/views/FormPacienteView.js
+// ARCHIVO: src/views/FormPacienteView.tsx
 // CAPA: VISTA (lo que se ve)
 // QUÉ HACE: formulario de "Nuevo paciente" y "Editar paciente". Al editar
 //           muestra el historial de citas y el botón para eliminarlo.
 // USA:
-//   - src/viewmodels/useFormPacienteViewModel.js → lógica, historial y eliminar
-//   - src/components/Encabezado.js     → flecha de regresar y título
-//   - src/components/EtiquetaEstado.js → estado de cada cita del historial
-//   - src/models/Cita.js → fechaBonita()
-//   - src/theme.js       → colores
-// RECIBE DE App.js (props):
+//   - src/viewmodels/useFormPacienteViewModel.ts → lógica, historial y eliminar
+//   - src/components/Encabezado.tsx     → flecha de regresar y título
+//   - src/components/EtiquetaEstado.tsx → estado de cada cita del historial
+//   - src/models/Cita.ts → fechaBonita()
+//   - src/theme.ts       → colores
+// RECIBE DE App.tsx (props):
 //   - pacienteId → null si es nuevo, o el id del paciente tocado en PacientesView
-//   - citasVM    → src/viewmodels/useCitasViewModel.js (se le pasa al ViewModel)
-//   - alRegresar → App.js regresa a src/views/PacientesView.js
+//   - citasVM    → src/viewmodels/useCitasViewModel.ts (se le pasa al ViewModel)
+//   - alRegresar → App.tsx regresa a src/views/PacientesView.tsx
 // =====================================================================
 
 import { View, ScrollView, StyleSheet } from 'react-native';
@@ -20,11 +20,12 @@ import { Text, TextInput, Button, Dialog, Portal } from 'react-native-paper';
 import useFormPacienteViewModel from '../viewmodels/useFormPacienteViewModel';
 import Encabezado from '../components/Encabezado';
 import EtiquetaEstado from '../components/EtiquetaEstado';
-import { fechaBonita } from '../models/Cita';
+import { fechaBonita, Cita } from '../models/Cita';
+import { CitasVM } from '../viewmodels/useCitasViewModel';
 import { colores } from '../theme';
 
 // Lista de citas del historial (se usa dos veces: próximas y anteriores)
-function ListaCitas({ titulo, citas }) {
+function ListaCitas({ titulo, citas }: { titulo: string; citas: Cita[] }) {
   return (
     <View style={styles.seccion}>
       <Text style={styles.etiqueta}>{titulo} · {citas.length}</Text>
@@ -42,11 +43,17 @@ function ListaCitas({ titulo, citas }) {
   );
 }
 
-export default function FormPacienteView(props) {
-  // → Crea el ViewModel con los pacientes de App.js y el paciente a editar (o null)
+interface Props {
+  pacienteId: number | null; // null = paciente nuevo
+  citasVM: CitasVM;
+  alRegresar: () => void;
+}
+
+export default function FormPacienteView(props: Props) {
+  // → Crea el ViewModel con los pacientes de App.tsx y el paciente a editar (o null)
   const vm = useFormPacienteViewModel(props.citasVM, props.pacienteId);
 
-  // "Sí, eliminar": si la BD lo borró, regresa a la lista (→ App.js)
+  // "Sí, eliminar": si la BD lo borró, regresa a la lista (→ App.tsx)
   function confirmarEliminar() {
     if (vm.eliminar()) props.alRegresar();
   }
@@ -72,7 +79,7 @@ export default function FormPacienteView(props) {
 
       <Text style={styles.error}>{vm.error}</Text>
 
-      {/* → guardar() valida con src/models/Paciente.js y guarda con useCitasViewModel.js → BD */}
+      {/* → guardar() valida con src/models/Paciente.ts y guarda con useCitasViewModel.ts → BD */}
       <Button mode="contained" onPress={vm.guardar}>
         {vm.editando ? 'Guardar cambios' : 'Guardar paciente'}
       </Button>
@@ -89,7 +96,7 @@ export default function FormPacienteView(props) {
       )}
 
       <Portal>
-        {/* Diálogo "¡Listo!": Aceptar → App.js regresa a la lista de pacientes */}
+        {/* Diálogo "¡Listo!": Aceptar → App.tsx regresa a la lista de pacientes */}
         <Dialog visible={vm.listo} dismissable={false}>
           <Dialog.Title>¡Listo!</Dialog.Title>
           <Dialog.Content>

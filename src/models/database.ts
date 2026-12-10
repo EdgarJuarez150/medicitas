@@ -1,22 +1,23 @@
 // =====================================================================
-// ARCHIVO: src/models/database.js
+// ARCHIVO: src/models/database.ts
 // CAPA: MODELO (datos)
 // QUÉ HACE: es la base de datos SQL (SQLite) que vive dentro del celular.
 //           Crea las tablas con sus restricciones y tiene TODAS las consultas SQL.
 // USA:
 //   - expo-sqlite (librería) → abrir la BD y ejecutar SQL
-//   - src/models/Usuario.js  → usuariosIniciales (contraseñas ya cifradas)
-//   - src/models/Paciente.js → pacientesIniciales
-//   - src/models/Cita.js     → citasIniciales
+//   - src/models/Usuario.ts  → usuariosIniciales y el tipo Usuario
+//   - src/models/Paciente.ts → pacientesIniciales y el tipo Paciente
+//   - src/models/Cita.ts     → citasIniciales y el tipo Cita
 // LO USAN:
-//   - src/viewmodels/useCitasViewModel.js → leer, insertar, actualizar y borrar citas/pacientes
-//   - src/viewmodels/useLoginViewModel.js → buscarUsuario() para el login
+//   - src/viewmodels/useCitasViewModel.ts → leer, insertar, actualizar y borrar citas/pacientes
+//   - src/viewmodels/useLoginViewModel.ts → buscarUsuario() para el login
+//   - src/viewmodels/useCambiarContrasenaViewModel.ts → cambiarContrasena()
 // =====================================================================
 
 import * as SQLite from 'expo-sqlite';
-import { usuariosIniciales } from './Usuario';
-import { pacientesIniciales } from './Paciente';
-import { citasIniciales } from './Cita';
+import { usuariosIniciales, Usuario } from './Usuario';
+import { pacientesIniciales, Paciente } from './Paciente';
+import { citasIniciales, Cita } from './Cita';
 
 // Abre el archivo medicitas.db dentro del celular (si no existe, lo crea)
 const db = SQLite.openDatabaseSync('medicitas.db');
@@ -25,13 +26,16 @@ const db = SQLite.openDatabaseSync('medicitas.db');
 // Así funciona el ON DELETE CASCADE y no se pueden guardar citas de pacientes que no existen.
 db.execSync('PRAGMA foreign_keys = ON');
 
+// Tipo para las consultas que cuentan filas: SELECT COUNT(*) AS total
+type Conteo = { total: number };
+
 // ---------------- VERSIÓN DE LA BD ----------------
 // "user_version" es un número que SQLite guarda dentro del archivo.
 // Si la BD del celular es de una versión anterior (sin restricciones), se borra
 // y se vuelve a crear. Si algún día cambias las tablas, sube VERSION a 3, 4...
 const VERSION = 2;
-const { user_version } = db.getFirstSync('PRAGMA user_version');
-if (user_version < VERSION) {
+const version = db.getFirstSync<{ user_version: number }>('PRAGMA user_version');
+if ((version?.user_version ?? 0) < VERSION) {
   db.execSync(`
     DROP TABLE IF EXISTS citas;
     DROP TABLE IF EXISTS pacientes;
@@ -70,12 +74,12 @@ db.execSync(`
 `);
 
 // Datos de prueba: solo se insertan si las tablas están vacías (primera vez)
-if (db.getFirstSync('SELECT COUNT(*) AS total FROM usuarios').total === 0) {
+if ((db.getFirstSync<Conteo>('SELECT COUNT(*) AS total FROM usuarios')?.total ?? 0) === 0) {
   usuariosIniciales.forEach((u) =>
     db.runSync('INSERT INTO usuarios (nombre, correo, contrasena, rol) VALUES (?, ?, ?, ?)',
       [u.nombre, u.correo, u.contrasena, u.rol]));
 }
-if (db.getFirstSync('SELECT COUNT(*) AS total FROM pacientes').total === 0) {
+if ((db.getFirstSync<Conteo>('SELECT COUNT(*) AS total FROM pacientes')?.total ?? 0) === 0) {
   pacientesIniciales.forEach(insertarPaciente);
   citasIniciales.forEach(insertarCita);
 }
@@ -83,9 +87,10 @@ if (db.getFirstSync('SELECT COUNT(*) AS total FROM pacientes').total === 0) {
 // ---------------- MENSAJES DE ERROR ----------------
 // Cuando una restricción no se cumple, SQLite lanza un error en inglés.
 // Esta función lo convierte en un mensaje claro para mostrar en pantalla.
-// ← La usa src/viewmodels/useCitasViewModel.js en sus try/catch
-export function traducirError(error) {
-  const texto = String(error.message || error);
+// "unknown" porque en un catch el error puede ser de cualquier tipo.
+// ← La usa src/viewmodels/useCitasViewModel.ts en sus try/catch
+export function traducirError(error: unknown): string {
+  const texto = error instanceof Error ? error.message : String(error);
   if (texto.includes('citas.fecha')) return 'Ese horario ya está ocupado.';
   if (texto.includes('pacientes.telefono')) return 'Ya existe un paciente con ese teléfono.';
   if (texto.includes('CHECK')) return 'Los datos no son válidos.';
@@ -95,55 +100,67 @@ export function traducirError(error) {
 
 // ---------------- USUARIOS ----------------
 // Busca por correo y contraseña CIFRADA. Regresa el usuario sin la contraseña, o null.
-// ← La llama src/viewmodels/useLoginViewModel.js
-export function buscarUsuario(correo, contrasenaCifrada) {
-  return db.getFirstSync(
+// ← La llama src/viewmodels/useLoginViewModel.ts
+export function buscarUsuario(correo: string, contrasenaCifrada: string): Usuario | null {
+  return db.getFirstSync<Usuario>(
     'SELECT id, nombre, correo, rol FROM usuarios WHERE correo = ? AND contrasena = ?',
     [correo.trim().toLowerCase(), contrasenaCifrada]
   );
+}
+
+// Cambia la contraseña de un usuario. En la misma consulta revisa que la contraseña
+// actual sea correcta (WHERE ... AND contrasena = actual): si no coincide, no cambia nada.
+// Regresa true si se cambió (changes = 1 fila modificada).
+// ← La llama src/viewmodels/useCambiarContrasenaViewModel.ts
+export function cambiarContrasena(id: number, actualCifrada: string, nuevaCifrada: string): boolean {
+  const resultado = db.runSync(
+    'UPDATE usuarios SET contrasena = ? WHERE id = ? AND contrasena = ?',
+    [nuevaCifrada, id, actualCifrada]
+  );
+  return resultado.changes === 1;
 }
 
 // ---------------- PACIENTES ----------------
 // Los "?" se reemplazan por los valores del arreglo, en orden.
 // Así se evita armar el SQL a mano con los datos (y la inyección de SQL).
 
-export function leerPacientes() {
-  return db.getAllSync('SELECT * FROM pacientes');
+export function leerPacientes(): Paciente[] {
+  return db.getAllSync<Paciente>('SELECT * FROM pacientes');
 }
 
-export function insertarPaciente(p) {
+export function insertarPaciente(p: Paciente): void {
   db.runSync('INSERT INTO pacientes (id, nombre, telefono) VALUES (?, ?, ?)', [p.id, p.nombre, p.telefono]);
 }
 
-export function actualizarPaciente(p) {
+export function actualizarPaciente(p: Paciente): void {
   db.runSync('UPDATE pacientes SET nombre = ?, telefono = ? WHERE id = ?', [p.nombre, p.telefono, p.id]);
 }
 
 // Sus citas se borran solas gracias a ON DELETE CASCADE
-export function borrarPaciente(id) {
+export function borrarPaciente(id: number): void {
   db.runSync('DELETE FROM pacientes WHERE id = ?', [id]);
 }
 
 // ---------------- CITAS ----------------
 
-export function leerCitas() {
-  return db.getAllSync('SELECT * FROM citas');
+export function leerCitas(): Cita[] {
+  return db.getAllSync<Cita>('SELECT * FROM citas');
 }
 
-export function insertarCita(c) {
+export function insertarCita(c: Cita): void {
   db.runSync(
     'INSERT INTO citas (id, pacienteId, fecha, hora, motivo, estado) VALUES (?, ?, ?, ?, ?, ?)',
     [c.id, c.pacienteId, c.fecha, c.hora, c.motivo, c.estado]
   );
 }
 
-export function actualizarCita(c) {
+export function actualizarCita(c: Cita): void {
   db.runSync(
     'UPDATE citas SET pacienteId = ?, fecha = ?, hora = ?, motivo = ?, estado = ? WHERE id = ?',
     [c.pacienteId, c.fecha, c.hora, c.motivo, c.estado, c.id]
   );
 }
 
-export function borrarCita(id) {
+export function borrarCita(id: number): void {
   db.runSync('DELETE FROM citas WHERE id = ?', [id]);
 }

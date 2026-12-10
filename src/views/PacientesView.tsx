@@ -1,16 +1,16 @@
 // =====================================================================
-// ARCHIVO: src/views/PacientesView.js
+// ARCHIVO: src/views/PacientesView.tsx
 // CAPA: VISTA (lo que se ve)
 // QUÉ HACE: lista de pacientes con buscador (solo recepción).
 // USA:
-//   - src/models/Paciente.js → formatoTelefono()
-//   - src/components/Encabezado.js → flecha de regresar y título
-//   - src/theme.js           → colores
-// RECIBE DE App.js (props):
-//   - citasVM → lista de pacientes (src/viewmodels/useCitasViewModel.js)
-//   - alRegresar      → App.js regresa a src/views/InicioView.js
-//   - alAbrirPaciente → App.js abre src/views/FormPacienteView.js para editar
-//   - alNuevoPaciente → App.js abre src/views/FormPacienteView.js vacío
+//   - src/models/Paciente.ts → formatoTelefono()
+//   - src/components/Encabezado.tsx → flecha de regresar y título
+//   - src/theme.ts           → colores
+// RECIBE DE App.tsx (props):
+//   - citasVM → lista de pacientes (src/viewmodels/useCitasViewModel.ts)
+//   - alRegresar      → App.tsx regresa a src/views/InicioView.tsx
+//   - alAbrirPaciente → App.tsx abre src/views/FormPacienteView.tsx para editar
+//   - alNuevoPaciente → App.tsx abre src/views/FormPacienteView.tsx vacío
 // =====================================================================
 
 import { useState } from 'react';
@@ -19,9 +19,17 @@ import { Text, Button, IconButton, TextInput } from 'react-native-paper';
 import { formatoTelefono } from '../models/Paciente';
 import Encabezado from '../components/Encabezado';
 import { colores } from '../theme';
+import { CitasVM } from '../viewmodels/useCitasViewModel';
 
-export default function PacientesView(props) {
-  const pacientes = props.citasVM.pacientes; // ← vienen de la BD a través de useCitasViewModel.js
+interface Props {
+  citasVM: CitasVM;
+  alRegresar: () => void;
+  alAbrirPaciente: (id: number) => void;
+  alNuevoPaciente: () => void;
+}
+
+export default function PacientesView(props: Props) {
+  const pacientes = props.citasVM.pacientes; // ← vienen de la BD a través de useCitasViewModel.ts
   const [busqueda, setBusqueda] = useState('');
 
   // Pacientes que coinciden con la búsqueda, en orden alfabético
@@ -50,7 +58,7 @@ export default function PacientesView(props) {
       {lista.length === 0 && <Text style={styles.vacio}>No se encontraron pacientes.</Text>}
 
       {/* Una tarjeta por paciente con la inicial, el nombre y el teléfono.
-          Al tocarla → App.js (abrirPaciente) abre el formulario para editarlo */}
+          Al tocarla → App.tsx (abrirPaciente) abre el formulario para editarlo */}
       {lista.map((p) => (
         <Pressable key={p.id} style={styles.tarjeta} onPress={() => props.alAbrirPaciente(p.id)}>
           <View style={styles.avatar}>

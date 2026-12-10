@@ -1,16 +1,16 @@
 // =====================================================================
-// ARCHIVO: src/views/UbicacionView.js
+// ARCHIVO: src/views/UbicacionView.tsx
 // CAPA: VISTA (lo que se ve)
 // QUÉ HACE: muestra un mapa con la ubicación de la clínica, su dirección
 //           y el botón "Cómo llegar". La ven recepción y doctor.
 // USA:
 //   - react-native-maps (librería)            → el mapa y el marcador
-//   - src/viewmodels/useUbicacionViewModel.js → datos de la clínica y "Cómo llegar"
-//       (que a su vez lee src/models/Clinica.js)
-//   - src/components/Encabezado.js → flecha de regresar y título
-//   - src/theme.js → colores
-// RECIBE DE App.js (props):
-//   - alRegresar → App.js regresa a src/views/InicioView.js
+//   - src/viewmodels/useUbicacionViewModel.ts → datos de la clínica y "Cómo llegar"
+//       (que a su vez lee src/models/Clinica.ts)
+//   - src/components/Encabezado.tsx → flecha de regresar y título
+//   - src/theme.ts → colores
+// RECIBE DE App.tsx (props):
+//   - alRegresar → App.tsx regresa a src/views/InicioView.tsx
 // =====================================================================
 
 import { View, ScrollView, StyleSheet } from 'react-native';
@@ -20,9 +20,9 @@ import useUbicacionViewModel from '../viewmodels/useUbicacionViewModel';
 import Encabezado from '../components/Encabezado';
 import { colores } from '../theme';
 
-export default function UbicacionView(props) {
+export default function UbicacionView(props: { alRegresar: () => void }) {
   const vm = useUbicacionViewModel();
-  const { clinica } = vm; // ← datos de src/models/Clinica.js
+  const { clinica } = vm; // ← datos de src/models/Clinica.ts
 
   return (
     <ScrollView style={styles.fondo} contentContainerStyle={styles.contenedor}>
@@ -58,7 +58,7 @@ export default function UbicacionView(props) {
         <Text style={styles.dato}>{clinica.horario}</Text>
       </View>
 
-      {/* → useUbicacionViewModel.js abre la app de mapas con la ruta */}
+      {/* → useUbicacionViewModel.ts abre la app de mapas con la ruta */}
       <Button mode="contained" icon="directions" onPress={vm.comoLlegar}>Cómo llegar</Button>
       {vm.aviso !== '' && <Text style={styles.error}>{vm.aviso}</Text>}
     </ScrollView>

@@ -1,20 +1,21 @@
 // =====================================================================
-// ARCHIVO: src/viewmodels/useDetalleViewModel.js
+// ARCHIVO: src/viewmodels/useDetalleViewModel.ts
 // CAPA: VIEWMODEL (lógica)
 // QUÉ HACE: lógica del detalle de una cita: qué botones de estado se
 //           pueden usar, cambiar el estado y cancelar la cita.
 // USA:
-//   - src/models/Cita.js → hoy()
-//   - citasVM (src/viewmodels/useCitasViewModel.js, llega desde App.js → DetalleView)
+//   - src/models/Cita.ts → hoy() y los tipos Cita y Estado
+//   - citasVM (src/viewmodels/useCitasViewModel.ts, llega desde App.tsx → DetalleView)
 //       → cambiarEstado() y eliminarCita()
 // LO USA:
-//   - src/views/DetalleView.js
+//   - src/views/DetalleView.tsx
 // =====================================================================
 
 import { useState } from 'react';
-import { hoy } from '../models/Cita';
+import { hoy, Cita, Estado } from '../models/Cita';
+import { CitasVM } from './useCitasViewModel';
 
-export default function useDetalleViewModel(citasVM, cita) {
+export default function useDetalleViewModel(citasVM: CitasVM, cita: Cita | undefined) {
   const [verCancelar, setVerCancelar] = useState(false); // diálogo "¿Cancelar esta cita?"
   const [aviso, setAviso] = useState('');                // mensaje verde (todo bien)
   const [error, setError] = useState('');                // mensaje rojo (algo falló)
@@ -22,27 +23,25 @@ export default function useDetalleViewModel(citasVM, cita) {
   // REGLAS DE NEGOCIO
   // - Una cita "terminada" (atendida o no asistió) ya no se edita ni se cancela: queda en el historial.
   // - Solo se puede marcar Atendida / No asistió cuando ya llegó el día de la cita.
-  const terminada = cita ? cita.estado === 'atendida' || cita.estado === 'no_asistio' : false;
-  const yaLlego = cita ? cita.fecha <= hoy() : false;
+  const terminada = cita?.estado === 'atendida' || cita?.estado === 'no_asistio';
+  const yaLlego = cita !== undefined && cita.fecha <= hoy();
 
-  // Cambia el estado (→ useCitasViewModel.js → BD y notificaciones) y muestra el resultado.
+  // Cambia el estado (→ useCitasViewModel.ts → BD y notificaciones) y muestra el resultado.
   // Si se confirmó, useCitasViewModel regresa '' cuando el recordatorio se programó,
   // o un aviso si no se pudo (permiso negado, cita en menos de 1 hora).
-  async function cambiarEstado(estado) {
+  async function cambiarEstado(estado: Estado): Promise<void> {
+    if (!cita) return;
     setAviso('');
     setError('');
     const mensaje = await citasVM.cambiarEstado(cita.id, estado);
-    if (estado === 'confirmada') {
-      if (mensaje === '') setAviso('Cita confirmada. Recordatorio programado 1 hora antes.');
-      else setError(mensaje);
-    } else if (mensaje !== '') {
-      setError(mensaje);
-    }
+    if (estado === 'confirmada' && mensaje === '') setAviso('Cita confirmada. Recordatorio programado 1 hora antes.');
+    else if (mensaje !== '') setError(mensaje);
   }
 
-  // Borra la cita (→ useCitasViewModel.js → BD). Regresa true si se pudo, para que la vista regrese.
-  function cancelar() {
+  // Borra la cita (→ useCitasViewModel.ts → BD). Regresa true si se pudo, para que la vista regrese.
+  function cancelar(): boolean {
     setVerCancelar(false);
+    if (!cita) return false;
     const mensaje = citasVM.eliminarCita(cita.id);
     if (mensaje !== '') {
       setError(mensaje);

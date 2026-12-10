@@ -1,12 +1,12 @@
 // =====================================================================
-// ARCHIVO: src/viewmodels/useUbicacionViewModel.js
+// ARCHIVO: src/viewmodels/useUbicacionViewModel.ts
 // CAPA: VIEWMODEL (lógica)
 // QUÉ HACE: lógica de la pantalla de ubicación: botón "Cómo llegar".
 // USA:
-//   - src/models/Clinica.js        → coordenadas de la clínica
+//   - src/models/Clinica.ts             → coordenadas de la clínica
 //   - Linking y Platform (React Native) → abrir la app de mapas del celular
 // LO USA:
-//   - src/views/UbicacionView.js
+//   - src/views/UbicacionView.tsx
 // =====================================================================
 
 import { useState } from 'react';
@@ -17,7 +17,7 @@ export default function useUbicacionViewModel() {
   const [aviso, setAviso] = useState('');
 
   // Abre la ruta hasta la clínica: en iPhone con Apple Maps y en Android con Google Maps
-  function comoLlegar() {
+  function comoLlegar(): void {
     const destino = clinica.latitud + ',' + clinica.longitud;
     const enlace = Platform.OS === 'ios'
       ? 'http://maps.apple.com/?daddr=' + destino

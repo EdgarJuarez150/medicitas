@@ -1,23 +1,28 @@
 // =====================================================================
-// ARCHIVO: src/views/LoginView.js
+// ARCHIVO: src/views/LoginView.tsx
 // CAPA: VISTA (lo que se ve)
 // QUÉ HACE: pantalla de inicio de sesión (correo, contraseña y botón Entrar).
 // USA:
-//   - src/viewmodels/useLoginViewModel.js → toda la lógica del login
-//     (que cifra con src/models/Usuario.js y busca en src/models/database.js)
-//   - src/theme.js                        → colores
+//   - src/viewmodels/useLoginViewModel.ts → toda la lógica del login
+//     (que cifra con src/models/Usuario.ts y busca en src/models/database.ts)
+//   - src/theme.ts                        → colores
 // LA MUESTRA:
-//   - App.js cuando no hay usuario (usuario === null).
-//     App.js le manda "alEntrar" (setUsuario) para saber quién entró.
+//   - App.tsx cuando no hay usuario (usuario === null).
+//     App.tsx le manda "alEntrar" (setUsuario) para saber quién entró.
 // =====================================================================
 
 import { View, StyleSheet } from 'react-native';
 import { Text, TextInput, Button } from 'react-native-paper';
 import useLoginViewModel from '../viewmodels/useLoginViewModel';
 import { colores } from '../theme';
+import { Usuario } from '../models/Usuario';
 
-export default function LoginView(props) {
-  // → Crea el ViewModel y le pasa la función de App.js para avisar cuando alguien entre
+interface Props {
+  alEntrar: (usuario: Usuario) => void; // setUsuario de App.tsx
+}
+
+export default function LoginView(props: Props) {
+  // → Crea el ViewModel y le pasa la función de App.tsx para avisar cuando alguien entre
   const vm = useLoginViewModel(props.alEntrar);
 
   return (
@@ -59,7 +64,7 @@ export default function LoginView(props) {
 
       <Text style={styles.error}>{vm.error}</Text>
 
-      {/* → Llama a entrar() de useLoginViewModel.js, que cifra la contraseña y la busca en la BD.
+      {/* → Llama a entrar() de useLoginViewModel.ts, que cifra la contraseña y la busca en la BD.
           "loading" muestra un círculo girando mientras revisa. */}
       <Button mode="contained" onPress={vm.entrar} loading={vm.cargando} disabled={vm.cargando}>
         Entrar

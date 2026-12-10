@@ -1,8 +1,8 @@
 // =====================================================================
-// ARCHIVO: src/theme.js
+// ARCHIVO: src/theme.ts
 // QUÉ HACE: guarda los colores de la app y el tema de React Native Paper.
 // LO USAN:
-//   - App.js → usa "tema" para pintar toda la app de verde
+//   - App.tsx → usa "tema" para pintar toda la app de verde
 //   - todas las vistas de src/views/ y componentes de src/components/ → usan "colores"
 // =====================================================================
 

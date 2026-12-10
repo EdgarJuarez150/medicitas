@@ -1,35 +1,48 @@
 // =====================================================================
-// ARCHIVO: src/views/InicioView.js
+// ARCHIVO: src/views/InicioView.tsx
 // CAPA: VISTA (lo que se ve)
 // QUÉ HACE: pantalla principal: resumen del día, cambio de fecha, filtros,
 //           citas del día y botones para ir a las demás pantallas.
 // USA:
-//   - src/viewmodels/useInicioViewModel.js → fecha, filtro, lista y resumen del día
-//   - src/components/EtiquetaEstado.js    → etiqueta de color del estado
-//   - src/models/Cita.js → fechaBonita()
-//   - src/theme.js       → colores
-// RECIBE DE App.js (props):
+//   - src/viewmodels/useInicioViewModel.ts → fecha, filtro, lista y resumen del día
+//   - src/components/EtiquetaEstado.tsx    → etiqueta de color del estado
+//   - src/models/Cita.ts → fechaBonita()
+//   - src/theme.ts       → colores
+// RECIBE DE App.tsx (props):
 //   - usuario → quién entró (viene de la tabla usuarios a través del login)
-//   - citasVM → citas y pacientes (src/viewmodels/useCitasViewModel.js)
-//   - alSalir, alAbrirCita, alNuevaCita, alPacientes, alUbicacion
-//     → funciones de App.js que cambian de pantalla
+//   - citasVM → citas y pacientes (src/viewmodels/useCitasViewModel.ts)
+//   - alSalir, alAbrirCita, alNuevaCita, alPacientes, alUbicacion, alCambiarContrasena
+//     → funciones de App.tsx que cambian de pantalla
 // =====================================================================
 
 import { useState } from 'react';
 import { View, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Text, Button, IconButton, Chip, Dialog, Portal } from 'react-native-paper';
-import useInicioViewModel from '../viewmodels/useInicioViewModel';
+import useInicioViewModel, { Filtro } from '../viewmodels/useInicioViewModel';
+import { CitasVM } from '../viewmodels/useCitasViewModel';
+import { Usuario } from '../models/Usuario';
 import EtiquetaEstado from '../components/EtiquetaEstado';
 import { fechaBonita } from '../models/Cita';
 import { colores } from '../theme';
 
 // Filtros que se muestran como chips: [valor, texto]
-const filtros = [
+const filtros: [Filtro, string][] = [
   ['todas', 'Todas'], ['pendiente', 'Pendientes'], ['confirmada', 'Confirmadas'],
   ['atendida', 'Atendidas'], ['no_asistio', 'No asistió'],
 ];
 
-export default function InicioView(props) {
+interface Props {
+  usuario: Usuario;
+  citasVM: CitasVM;
+  alSalir: () => void;
+  alAbrirCita: (id: number) => void;
+  alNuevaCita: () => void;
+  alPacientes: () => void;
+  alUbicacion: () => void;
+  alCambiarContrasena: () => void;
+}
+
+export default function InicioView(props: Props) {
   const { usuario, citasVM } = props;
   const esRecepcion = usuario.rol === 'recepcion'; // decide qué botones se ven
   const vm = useInicioViewModel(citasVM);          // → lógica de la pantalla
@@ -37,13 +50,18 @@ export default function InicioView(props) {
 
   return (
     <ScrollView style={styles.fondo} contentContainerStyle={styles.contenedor}>
-      {/* Encabezado con el rol, el nombre y el botón de cerrar sesión */}
+      {/* Encabezado con el rol, el nombre y los botones de cambiar contraseña (llave)
+          y cerrar sesión */}
       <View style={styles.encabezado}>
         <View>
           <Text style={styles.rol}>MediCitas · {esRecepcion ? 'Recepción' : 'Doctor'}</Text>
           <Text style={styles.nombre}>{usuario.nombre}</Text>
         </View>
-        <IconButton icon="logout" onPress={() => setVerSalir(true)} />
+        <View style={styles.iconos}>
+          {/* → App.tsx abre src/views/CambiarContrasenaView.tsx */}
+          <IconButton icon="key-variant" onPress={props.alCambiarContrasena} />
+          <IconButton icon="logout" onPress={() => setVerSalir(true)} />
+        </View>
       </View>
 
       <Text style={styles.titulo}>{vm.esHoy ? 'Citas de hoy' : 'Citas del día'}</Text>
@@ -55,7 +73,7 @@ export default function InicioView(props) {
         <IconButton icon="chevron-right" onPress={vm.siguiente} />
       </View>
 
-      {/* RESUMEN DEL DÍA: 4 cuadros con los números que calcula useInicioViewModel.js */}
+      {/* RESUMEN DEL DÍA: 4 cuadros con los números que calcula useInicioViewModel.ts */}
       <View style={styles.resumen}>
         {[
           ['Citas', vm.resumen.total],
@@ -80,7 +98,7 @@ export default function InicioView(props) {
       </View>
 
       {/* Botones: recepción ve todos; el doctor solo ve el aviso y la ubicación.
-          Cada botón llama a una función de App.js que cambia de pantalla. */}
+          Cada botón llama a una función de App.tsx que cambia de pantalla. */}
       {esRecepcion ? (
         <>
           <View style={styles.botones}>
@@ -98,9 +116,9 @@ export default function InicioView(props) {
 
       {vm.lista.length === 0 && <Text style={styles.vacio}>No hay citas.</Text>}
 
-      {/* Tarjetas de las citas. Al tocar una → App.js (abrirCita) abre src/views/DetalleView.js */}
+      {/* Tarjetas de las citas. Al tocar una → App.tsx (abrirCita) abre src/views/DetalleView.tsx */}
       {vm.lista.map((cita) => {
-        const paciente = citasVM.buscarPaciente(cita.pacienteId); // → useCitasViewModel.js
+        const paciente = citasVM.buscarPaciente(cita.pacienteId); // → useCitasViewModel.ts
         return (
           <Pressable key={cita.id} style={styles.tarjeta} onPress={() => props.alAbrirCita(cita.id)}>
             <Text style={styles.hora}>{cita.hora}</Text>
@@ -113,7 +131,7 @@ export default function InicioView(props) {
         );
       })}
 
-      {/* Diálogo para confirmar si quiere salir. "Sí, salir" → App.js (salir) regresa al login */}
+      {/* Diálogo para confirmar si quiere salir. "Sí, salir" → App.tsx (salir) regresa al login */}
       <Portal>
         <Dialog visible={verSalir} onDismiss={() => setVerSalir(false)}>
           <Dialog.Title>¿Cerrar sesión?</Dialog.Title>
@@ -134,6 +152,7 @@ const styles = StyleSheet.create({
   fondo: { backgroundColor: colores.blanco },
   contenedor: { padding: 24, paddingTop: 60 },
   encabezado: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  iconos: { flexDirection: 'row' },
   rol: { color: colores.verde, fontWeight: 'bold' },
   nombre: { color: colores.textoGris },
   titulo: { fontSize: 26, fontWeight: 'bold', marginBottom: 12 },
