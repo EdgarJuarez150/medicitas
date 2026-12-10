@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { hoy, sumarDias } from '../models/Cita';
+import { validarPaciente } from '../models/Paciente';
 
 // VIEWMODEL: datos y funciones del formulario de nueva cita / editar cita
 // Si recibe citaId es porque se esta editando
@@ -15,7 +16,14 @@ export default function useFormCitaViewModel(citasVM, citaId) {
   const [error, setError] = useState('');
   const [listo, setListo] = useState(false); // muestra el mensaje "¡Listo!"
 
-  const paciente = pacienteId ? citasVM.buscarPaciente(pacienteId) : null;
+  // Dialogo para registrar un paciente nuevo sin salir del formulario
+  const [verNuevoPaciente, setVerNuevoPaciente] = useState(false);
+  const [nuevoNombre, setNuevoNombre] = useState('');
+  const [nuevoTelefono, setNuevoTelefono] = useState('');
+  const [errorPaciente, setErrorPaciente] = useState('');
+
+  // Si el paciente se acaba de registrar puede no estar todavia en la lista, por eso "|| null"
+  const paciente = pacienteId ? citasVM.buscarPaciente(pacienteId) || null : null;
 
   // Pacientes cuyo nombre contiene lo que se escribio
   let sugerencias = [];
@@ -33,6 +41,31 @@ export default function useFormCitaViewModel(citasVM, citaId) {
 
   function quitarPaciente() {
     setPacienteId(null);
+  }
+
+  // Abre el dialogo con el nombre que se estaba buscando
+  function abrirNuevoPaciente() {
+    setNuevoNombre(busqueda);
+    setNuevoTelefono('');
+    setErrorPaciente('');
+    setVerNuevoPaciente(true);
+  }
+
+  function cambiarNuevoTelefono(texto) {
+    setNuevoTelefono(texto.replace(/[^0-9]/g, '').slice(0, 10));
+  }
+
+  // Registra al paciente y lo deja seleccionado en la cita
+  function registrarPaciente() {
+    const mensaje = validarPaciente(nuevoNombre, nuevoTelefono, citasVM.pacientes, null);
+    if (mensaje !== '') {
+      setErrorPaciente(mensaje);
+      return;
+    }
+    const nuevo = citasVM.agregarPaciente({ nombre: nuevoNombre.trim(), telefono: nuevoTelefono });
+    setPacienteId(nuevo.id);
+    setBusqueda('');
+    setVerNuevoPaciente(false);
   }
 
   // No se puede ir a dias pasados
@@ -80,6 +113,8 @@ export default function useFormCitaViewModel(citasVM, citaId) {
   return {
     editando,
     paciente, busqueda, setBusqueda, sugerencias, elegirPaciente, quitarPaciente,
+    verNuevoPaciente, setVerNuevoPaciente, abrirNuevoPaciente,
+    nuevoNombre, setNuevoNombre, nuevoTelefono, cambiarNuevoTelefono, errorPaciente, registrarPaciente,
     fecha, puedeRetroceder, cambiarFecha,
     hora, elegirHora, estaOcupado,
     motivo, setMotivo,

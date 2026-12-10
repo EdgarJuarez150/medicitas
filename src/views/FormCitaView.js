@@ -37,6 +37,9 @@ export default function FormCitaView(props) {
               <Text>{p.nombre}</Text>
             </Pressable>
           ))}
+          <Pressable onPress={vm.abrirNuevoPaciente}>
+            <Text style={styles.enlace}>+ Registrar nuevo paciente</Text>
+          </Pressable>
         </View>
       )}
 
@@ -86,8 +89,29 @@ export default function FormCitaView(props) {
         {vm.editando ? 'Guardar cambios' : 'Guardar cita'}
       </Button>
 
-      {/* Mensaje de que se guardo */}
       <Portal>
+        {/* Dialogo para registrar un paciente nuevo sin salir del formulario */}
+        <Dialog visible={vm.verNuevoPaciente} onDismiss={() => vm.setVerNuevoPaciente(false)}>
+          <Dialog.Title>Nuevo paciente</Dialog.Title>
+          <Dialog.Content>
+            <TextInput mode="outlined" label="Nombre completo" value={vm.nuevoNombre} onChangeText={vm.setNuevoNombre} />
+            <TextInput
+              mode="outlined"
+              label="Teléfono (10 dígitos)"
+              value={vm.nuevoTelefono}
+              onChangeText={vm.cambiarNuevoTelefono}
+              keyboardType="phone-pad"
+              style={{ marginTop: 10 }}
+            />
+            <Text style={styles.error}>{vm.errorPaciente}</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => vm.setVerNuevoPaciente(false)}>Cancelar</Button>
+            <Button onPress={vm.registrarPaciente}>Guardar</Button>
+          </Dialog.Actions>
+        </Dialog>
+
+        {/* Mensaje de que se guardo */}
         <Dialog visible={vm.listo} dismissable={false}>
           <Dialog.Title>¡Listo!</Dialog.Title>
           <Dialog.Content>
@@ -120,4 +144,5 @@ const styles = StyleSheet.create({
   horaOcupada: { color: colores.textoGris, textDecorationLine: 'line-through', fontWeight: 'normal' },
   nota: { fontSize: 12, color: colores.textoGris, marginTop: 6 },
   error: { color: 'red', marginVertical: 10 },
+  enlace: { color: colores.verde, fontWeight: 'bold', marginTop: 10 },
 });

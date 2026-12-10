@@ -8,6 +8,8 @@ import LoginView from './src/views/LoginView';
 import InicioView from './src/views/InicioView';
 import DetalleView from './src/views/DetalleView';
 import FormCitaView from './src/views/FormCitaView';
+import PacientesView from './src/views/PacientesView';
+import FormPacienteView from './src/views/FormPacienteView';
 
 // Edge agrega su propio ojo a las contraseñas; esto lo oculta en la version web
 if (Platform.OS === 'web') {
@@ -18,8 +20,10 @@ if (Platform.OS === 'web') {
 
 export default function App() {
   const [usuario, setUsuario] = useState(null); // quien inicio sesion (null = nadie)
-  const [pantalla, setPantalla] = useState('inicio'); // 'inicio', 'detalle' o 'formulario'
+  // 'inicio', 'detalle', 'formulario', 'pacientes' o 'formPaciente'
+  const [pantalla, setPantalla] = useState('inicio');
   const [citaId, setCitaId] = useState(null); // cita que se abrio (null = ninguna)
+  const [pacienteId, setPacienteId] = useState(null); // paciente que se abrio (null = nuevo)
 
   // Las citas se guardan aqui para que todas las pantallas usen las mismas
   const citasVM = useCitasViewModel();
@@ -44,6 +48,27 @@ export default function App() {
     setPantalla(citaId ? 'detalle' : 'inicio');
   }
 
+  // Cancelar cita: primero regresa al inicio y luego la borra
+  function cancelarCita() {
+    setPantalla('inicio');
+    citasVM.eliminarCita(citaId);
+  }
+
+  function abrirPaciente(id) {
+    setPacienteId(id);
+    setPantalla('formPaciente');
+  }
+
+  function nuevoPaciente() {
+    setPacienteId(null);
+    setPantalla('formPaciente');
+  }
+
+  function eliminarPaciente() {
+    setPantalla('pacientes');
+    citasVM.eliminarPaciente(pacienteId);
+  }
+
   // Decide que pantalla se muestra
   let contenido;
   if (usuario === null) {
@@ -56,11 +81,30 @@ export default function App() {
         usuario={usuario}
         alRegresar={() => setPantalla('inicio')}
         alEditar={() => setPantalla('formulario')}
+        alCancelar={cancelarCita}
       />
     );
   } else if (pantalla === 'formulario') {
     contenido = (
       <FormCitaView citaId={citaId} citasVM={citasVM} alRegresar={cerrarFormulario} alTerminar={cerrarFormulario} />
+    );
+  } else if (pantalla === 'pacientes') {
+    contenido = (
+      <PacientesView
+        citasVM={citasVM}
+        alRegresar={() => setPantalla('inicio')}
+        alAbrirPaciente={abrirPaciente}
+        alNuevoPaciente={nuevoPaciente}
+      />
+    );
+  } else if (pantalla === 'formPaciente') {
+    contenido = (
+      <FormPacienteView
+        pacienteId={pacienteId}
+        citasVM={citasVM}
+        alRegresar={() => setPantalla('pacientes')}
+        alEliminar={eliminarPaciente}
+      />
     );
   } else {
     contenido = (
@@ -70,6 +114,7 @@ export default function App() {
         alSalir={salir}
         alAbrirCita={abrirCita}
         alNuevaCita={nuevaCita}
+        alPacientes={() => setPantalla('pacientes')}
       />
     );
   }
