@@ -44,8 +44,8 @@ export default function LoginView(props) {
 
       <Text style={styles.prueba}>
         Usuarios de prueba:{'\n'}
-        rep / rep123{'\n'}
-        doc / doc123
+        recepcion@medicitas.com / recepcion123{'\n'}
+        doctor@medicitas.com / doctor123
       </Text>
     </View>
   );
