@@ -4,6 +4,13 @@ export const horarios = [
   '15:00', '15:30', '16:00', '16:30', '17:00', '17:30',
 ];
 
+export const nombresEstado = {
+  pendiente: 'Pendiente',
+  confirmada: 'Confirmada',
+  atendida: 'Atendida',
+  no_asistio: 'No asistió',
+};
+
 function aTexto(fecha) {
   const mes = String(fecha.getMonth() + 1).padStart(2, '0');
   const dia = String(fecha.getDate()).padStart(2, '0');
@@ -14,9 +21,20 @@ export function hoy() {
   return aTexto(new Date());
 }
 
+export function horaActual() {
+  const ahora = new Date();
+  return String(ahora.getHours()).padStart(2, '0') + ':' + String(ahora.getMinutes()).padStart(2, '0');
+}
+
 export function sumarDias(fecha, dias) {
   const [anio, mes, dia] = fecha.split('-').map(Number);
   return aTexto(new Date(anio, mes - 1, dia + dias));
+}
+
+export function fechaHora(cita) {
+  const [anio, mes, dia] = cita.fecha.split('-').map(Number);
+  const [hora, minuto] = cita.hora.split(':').map(Number);
+  return new Date(anio, mes - 1, dia, hora, minuto);
 }
 
 const nombresDias = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -30,10 +48,11 @@ export function fechaBonita(fecha) {
 }
 
 export const citasIniciales = [
-  { id: 1, pacienteId: 1, fecha: hoy(), hora: '09:00', motivo: 'Consulta general', estado: 'confirmada' },
-  { id: 2, pacienteId: 4, fecha: hoy(), hora: '10:00', motivo: 'Dolor de garganta', estado: 'pendiente' },
-  { id: 3, pacienteId: 6, fecha: hoy(), hora: '11:30', motivo: 'Revisión de estudio', estado: 'confirmada' },
-  { id: 4, pacienteId: 3, fecha: hoy(), hora: '12:30', motivo: 'Control de presión', estado: 'pendiente' },
-  { id: 5, pacienteId: 5, fecha: hoy(), hora: '16:00', motivo: 'Consulta general', estado: 'pendiente' },
-  { id: 6, pacienteId: 2, fecha: sumarDias(hoy(), 1), hora: '10:00', motivo: 'Consulta general', estado: 'pendiente' },
+  { id: 1, pacienteId: 1, fecha: sumarDias(hoy(), -1), hora: '09:00', motivo: 'Consulta general', estado: 'atendida' },
+  { id: 2, pacienteId: 4, fecha: sumarDias(hoy(), -1), hora: '10:00', motivo: 'Dolor de garganta', estado: 'no_asistio' },
+  { id: 3, pacienteId: 1, fecha: hoy(), hora: '09:00', motivo: 'Revisión de resultados', estado: 'confirmada' },
+  { id: 4, pacienteId: 6, fecha: hoy(), hora: '11:30', motivo: 'Revisión de estudio', estado: 'confirmada' },
+  { id: 5, pacienteId: 3, fecha: hoy(), hora: '12:30', motivo: 'Control de presión', estado: 'pendiente' },
+  { id: 6, pacienteId: 5, fecha: hoy(), hora: '16:00', motivo: 'Consulta general', estado: 'pendiente' },
+  { id: 7, pacienteId: 2, fecha: sumarDias(hoy(), 1), hora: '10:00', motivo: 'Consulta general', estado: 'pendiente' },
 ];
