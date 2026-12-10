@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { hoy, sumarDias } from '../models/Cita';
+import { hoy, sumarDias, horaActual } from '../models/Cita';
 import { validarPaciente } from '../models/Paciente';
 
 export default function useFormCitaViewModel(citasVM, citaId) {
@@ -44,12 +44,12 @@ export default function useFormCitaViewModel(citasVM, citaId) {
 
   function registrarPaciente() {
     const mensaje = validarPaciente(nuevoNombre, nuevoTelefono, citasVM.pacientes, null);
-    if (mensaje !== '') {
-      setErrorPaciente(mensaje);
-      return;
-    }
-    const nuevo = citasVM.agregarPaciente({ nombre: nuevoNombre.trim(), telefono: nuevoTelefono });
-    setPacienteId(nuevo.id);
+    if (mensaje !== '') return setErrorPaciente(mensaje);
+
+    const resultado = citasVM.agregarPaciente({ nombre: nuevoNombre.trim(), telefono: nuevoTelefono });
+    if (resultado.error !== '') return setErrorPaciente(resultado.error);
+
+    setPacienteId(resultado.paciente.id);
     setBusqueda('');
     setVerNuevoPaciente(false);
   }
@@ -66,19 +66,23 @@ export default function useFormCitaViewModel(citasVM, citaId) {
     setError('');
   }
 
-  function estaOcupado(h) {
-    return citasVM.horarioOcupado(fecha, h, editando ? original.id : null);
+  function yaPaso(h) {
+    return fecha === hoy() && h <= horaActual();
+  }
+
+  function noDisponible(h) {
+    return yaPaso(h) || citasVM.horarioOcupado(fecha, h, editando ? original.id : null);
   }
 
   function guardar() {
     if (paciente === null) return setError('Selecciona un paciente.');
     if (hora === null) return setError('Selecciona un horario.');
+    if (yaPaso(hora)) return setError('Ese horario ya pasó. Elige otro.');
 
-    const datos = { pacienteId, fecha, hora, motivo: motivo === '' ? 'Consulta general' : motivo };
+    const datos = { pacienteId, fecha, hora, motivo: motivo.trim() === '' ? 'Consulta general' : motivo.trim() };
+    const mensaje = editando ? citasVM.editarCita(original.id, datos) : citasVM.agregarCita(datos);
 
-    if (editando) citasVM.editarCita(original.id, datos);
-    else citasVM.agregarCita(datos);
-
+    if (mensaje !== '') return setError(mensaje);
     setListo(true);
   }
 
@@ -88,7 +92,7 @@ export default function useFormCitaViewModel(citasVM, citaId) {
     verNuevoPaciente, setVerNuevoPaciente, abrirNuevoPaciente,
     nuevoNombre, setNuevoNombre, nuevoTelefono, cambiarNuevoTelefono, errorPaciente, registrarPaciente,
     fecha, puedeRetroceder, cambiarFecha,
-    hora, elegirHora, estaOcupado,
+    hora, elegirHora, noDisponible,
     motivo, setMotivo,
     error, listo, guardar,
   };

@@ -1,6 +1,7 @@
 import { View, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { Text, TextInput, Button, IconButton, Dialog, Portal } from 'react-native-paper';
 import useFormCitaViewModel from '../viewmodels/useFormCitaViewModel';
+import Encabezado from '../components/Encabezado';
 import { horarios, fechaBonita } from '../models/Cita';
 import { colores } from '../theme';
 
@@ -9,10 +10,7 @@ export default function FormCitaView(props) {
 
   return (
     <ScrollView style={styles.fondo} contentContainerStyle={styles.contenedor}>
-      <View style={styles.encabezado}>
-        <IconButton icon="chevron-left" onPress={props.alRegresar} />
-        <Text style={styles.titulo}>{vm.editando ? 'Editar cita' : 'Nueva cita'}</Text>
-      </View>
+      <Encabezado titulo={vm.editando ? 'Editar cita' : 'Nueva cita'} alRegresar={props.alRegresar} />
 
       <Text style={styles.etiqueta}>Paciente</Text>
       {vm.paciente ? (
@@ -51,7 +49,7 @@ export default function FormCitaView(props) {
       <Text style={styles.etiqueta}>Horario</Text>
       <View style={styles.rejilla}>
         {horarios.map((h) => {
-          const ocupado = vm.estaOcupado(h);
+          const ocupado = vm.noDisponible(h);
           const elegido = vm.hora === h;
           return (
             <Pressable
@@ -67,7 +65,7 @@ export default function FormCitaView(props) {
           );
         })}
       </View>
-      <Text style={styles.nota}>Los horarios en gris ya están ocupados.</Text>
+      <Text style={styles.nota}>Los horarios en gris ya están ocupados o ya pasaron.</Text>
 
       <Text style={styles.etiqueta}>Motivo de consulta</Text>
       <TextInput mode="outlined" placeholder="Ej. Consulta general" value={vm.motivo} onChangeText={vm.setMotivo} style={styles.input} />
@@ -116,8 +114,6 @@ export default function FormCitaView(props) {
 const styles = StyleSheet.create({
   fondo: { backgroundColor: colores.blanco },
   contenedor: { padding: 24, paddingTop: 50, paddingBottom: 40 },
-  encabezado: { flexDirection: 'row', alignItems: 'center' },
-  titulo: { fontSize: 22, fontWeight: 'bold', color: colores.verde },
   etiqueta: { fontWeight: 'bold', marginTop: 16, marginBottom: 6 },
   input: { backgroundColor: colores.gris },
   elegido: { flexDirection: 'row', alignItems: 'center', backgroundColor: colores.gris, borderRadius: 10, paddingLeft: 12 },

@@ -1,17 +1,39 @@
 import { View, ScrollView, StyleSheet } from 'react-native';
-import { Text, TextInput, Button, IconButton, Dialog, Portal } from 'react-native-paper';
+import { Text, TextInput, Button, Dialog, Portal } from 'react-native-paper';
 import useFormPacienteViewModel from '../viewmodels/useFormPacienteViewModel';
+import Encabezado from '../components/Encabezado';
+import EtiquetaEstado from '../components/EtiquetaEstado';
+import { fechaBonita } from '../models/Cita';
 import { colores } from '../theme';
+
+function ListaCitas({ titulo, citas }) {
+  return (
+    <View style={styles.seccion}>
+      <Text style={styles.etiqueta}>{titulo} · {citas.length}</Text>
+      {citas.length === 0 && <Text style={styles.vacio}>Sin citas.</Text>}
+      {citas.map((c) => (
+        <View key={c.id} style={styles.cita}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.citaFecha}>{fechaBonita(c.fecha)} · {c.hora}</Text>
+            <Text style={styles.citaMotivo}>{c.motivo}</Text>
+          </View>
+          <EtiquetaEstado estado={c.estado} />
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export default function FormPacienteView(props) {
   const vm = useFormPacienteViewModel(props.citasVM, props.pacienteId);
 
+  function confirmarEliminar() {
+    if (vm.eliminar()) props.alRegresar();
+  }
+
   return (
     <ScrollView style={styles.fondo} contentContainerStyle={styles.contenedor}>
-      <View style={styles.encabezado}>
-        <IconButton icon="chevron-left" onPress={props.alRegresar} />
-        <Text style={styles.titulo}>{vm.editando ? 'Editar paciente' : 'Nuevo paciente'}</Text>
-      </View>
+      <Encabezado titulo={vm.editando ? 'Editar paciente' : 'Nuevo paciente'} alRegresar={props.alRegresar} />
       <Text style={styles.ayuda}>Solo se necesita nombre y teléfono.</Text>
 
       <Text style={styles.etiqueta}>Nombre completo</Text>
@@ -34,9 +56,13 @@ export default function FormPacienteView(props) {
       </Button>
 
       {vm.editando && (
-        <Button mode="outlined" icon="delete" textColor={colores.rojo} style={{ marginTop: 10 }} onPress={() => vm.setVerEliminar(true)}>
-          Eliminar paciente
-        </Button>
+        <>
+          <ListaCitas titulo="Próximas citas" citas={vm.proximas} />
+          <ListaCitas titulo="Citas anteriores" citas={vm.anteriores} />
+          <Button mode="outlined" icon="delete" textColor={colores.rojo} style={{ marginTop: 20 }} onPress={() => vm.setVerEliminar(true)}>
+            Eliminar paciente
+          </Button>
+        </>
       )}
 
       <Portal>
@@ -61,7 +87,7 @@ export default function FormPacienteView(props) {
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => vm.setVerEliminar(false)}>No, volver</Button>
-            <Button textColor={colores.rojo} onPress={props.alEliminar}>Sí, eliminar</Button>
+            <Button textColor={colores.rojo} onPress={confirmarEliminar}>Sí, eliminar</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
@@ -71,11 +97,14 @@ export default function FormPacienteView(props) {
 
 const styles = StyleSheet.create({
   fondo: { backgroundColor: colores.blanco },
-  contenedor: { padding: 24, paddingTop: 50 },
-  encabezado: { flexDirection: 'row', alignItems: 'center' },
-  titulo: { fontSize: 22, fontWeight: 'bold', color: colores.verde },
+  contenedor: { padding: 24, paddingTop: 50, paddingBottom: 40 },
   ayuda: { color: colores.textoGris, marginLeft: 12 },
   etiqueta: { fontWeight: 'bold', marginTop: 16, marginBottom: 6 },
   input: { backgroundColor: colores.gris },
   error: { color: colores.rojo, marginVertical: 10 },
+  seccion: { marginTop: 10 },
+  vacio: { color: colores.textoGris, fontSize: 13 },
+  cita: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colores.grisBorde, borderRadius: 10, padding: 12, marginBottom: 8 },
+  citaFecha: { fontWeight: 'bold', fontSize: 13 },
+  citaMotivo: { color: colores.textoGris, fontSize: 12 },
 });

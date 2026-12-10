@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { validarPaciente } from '../models/Paciente';
+import { hoy } from '../models/Cita';
 
 export default function useFormPacienteViewModel(citasVM, pacienteId) {
   const original = pacienteId ? citasVM.buscarPaciente(pacienteId) : null;
@@ -26,16 +27,30 @@ export default function useFormPacienteViewModel(citasVM, pacienteId) {
     if (mensaje !== '') return setError(mensaje);
 
     const datos = { nombre: nombre.trim(), telefono };
-    if (editando) citasVM.editarPaciente(original.id, datos);
-    else citasVM.agregarPaciente(datos);
+    const errorBD = editando ? citasVM.editarPaciente(original.id, datos) : citasVM.agregarPaciente(datos).error;
+    if (errorBD !== '') return setError(errorBD);
 
     setListo(true);
   }
 
-  const numCitas = editando ? citasVM.citasDePaciente(original.id) : 0;
+  function eliminar() {
+    const errorBD = citasVM.eliminarPaciente(original.id);
+    setVerEliminar(false);
+    if (errorBD !== '') {
+      setError(errorBD);
+      return false;
+    }
+    return true;
+  }
+
+  const citas = editando ? citasVM.citasDePaciente(original.id) : [];
+  const clave = (c) => c.fecha + ' ' + c.hora;
+  const proximas = citas.filter((c) => c.fecha >= hoy()).sort((a, b) => clave(a).localeCompare(clave(b)));
+  const anteriores = citas.filter((c) => c.fecha < hoy()).sort((a, b) => clave(b).localeCompare(clave(a)));
 
   return {
     editando, nombre, cambiarNombre, telefono, cambiarTelefono,
-    error, listo, guardar, verEliminar, setVerEliminar, numCitas,
+    error, listo, guardar, verEliminar, setVerEliminar, eliminar,
+    numCitas: citas.length, proximas, anteriores,
   };
 }
