@@ -1,30 +1,71 @@
 import * as SQLite from 'expo-sqlite';
+import { usuariosIniciales } from './Usuario';
 import { pacientesIniciales } from './Paciente';
 import { citasIniciales } from './Cita';
 
 const db = SQLite.openDatabaseSync('medicitas.db');
 
+db.execSync('PRAGMA foreign_keys = ON');
+
+const VERSION = 2;
+const { user_version } = db.getFirstSync('PRAGMA user_version');
+if (user_version < VERSION) {
+  db.execSync(`
+    DROP TABLE IF EXISTS citas;
+    DROP TABLE IF EXISTS pacientes;
+    DROP TABLE IF EXISTS usuarios;
+    PRAGMA user_version = ${VERSION};
+  `);
+}
+
 db.execSync(`
+  CREATE TABLE IF NOT EXISTS usuarios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    correo TEXT NOT NULL UNIQUE,
+    contrasena TEXT NOT NULL,
+    rol TEXT NOT NULL CHECK (rol IN ('recepcion', 'doctor'))
+  );
   CREATE TABLE IF NOT EXISTS pacientes (
     id INTEGER PRIMARY KEY NOT NULL,
-    nombre TEXT NOT NULL,
-    telefono TEXT NOT NULL
+    nombre TEXT NOT NULL CHECK (length(trim(nombre)) >= 3),
+    telefono TEXT NOT NULL UNIQUE CHECK (length(telefono) = 10)
   );
   CREATE TABLE IF NOT EXISTS citas (
     id INTEGER PRIMARY KEY NOT NULL,
-    pacienteId INTEGER NOT NULL,
+    pacienteId INTEGER NOT NULL REFERENCES pacientes (id) ON DELETE CASCADE,
     fecha TEXT NOT NULL,
     hora TEXT NOT NULL,
     motivo TEXT NOT NULL,
-    estado TEXT NOT NULL,
-    FOREIGN KEY (pacienteId) REFERENCES pacientes (id)
+    estado TEXT NOT NULL CHECK (estado IN ('pendiente', 'confirmada', 'atendida', 'no_asistio')),
+    UNIQUE (fecha, hora)
   );
 `);
 
-const conteo = db.getFirstSync('SELECT COUNT(*) AS total FROM pacientes');
-if (conteo.total === 0) {
+if (db.getFirstSync('SELECT COUNT(*) AS total FROM usuarios').total === 0) {
+  usuariosIniciales.forEach((u) =>
+    db.runSync('INSERT INTO usuarios (nombre, correo, contrasena, rol) VALUES (?, ?, ?, ?)',
+      [u.nombre, u.correo, u.contrasena, u.rol]));
+}
+if (db.getFirstSync('SELECT COUNT(*) AS total FROM pacientes').total === 0) {
   pacientesIniciales.forEach(insertarPaciente);
   citasIniciales.forEach(insertarCita);
+}
+
+export function traducirError(error) {
+  const texto = String(error.message || error);
+  if (texto.includes('citas.fecha')) return 'Ese horario ya está ocupado.';
+  if (texto.includes('pacientes.telefono')) return 'Ya existe un paciente con ese teléfono.';
+  if (texto.includes('CHECK')) return 'Los datos no son válidos.';
+  if (texto.includes('FOREIGN KEY')) return 'El paciente de la cita no existe.';
+  return 'No se pudo guardar en la base de datos.';
+}
+
+export function buscarUsuario(correo, contrasenaCifrada) {
+  return db.getFirstSync(
+    'SELECT id, nombre, correo, rol FROM usuarios WHERE correo = ? AND contrasena = ?',
+    [correo.trim().toLowerCase(), contrasenaCifrada]
+  );
 }
 
 export function leerPacientes() {
@@ -40,7 +81,6 @@ export function actualizarPaciente(p) {
 }
 
 export function borrarPaciente(id) {
-  db.runSync('DELETE FROM citas WHERE pacienteId = ?', [id]);
   db.runSync('DELETE FROM pacientes WHERE id = ?', [id]);
 }
 
@@ -64,13 +104,4 @@ export function actualizarCita(c) {
 
 export function borrarCita(id) {
   db.runSync('DELETE FROM citas WHERE id = ?', [id]);
-}
-
-export function ejecutarSQL(comando) {
-  const texto = comando.trim();
-  if (texto.toUpperCase().startsWith('SELECT')) {
-    return { filas: db.getAllSync(texto) };
-  }
-  const resultado = db.runSync(texto);
-  return { cambios: resultado.changes };
 }
