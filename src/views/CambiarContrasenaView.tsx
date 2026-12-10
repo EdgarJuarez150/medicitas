@@ -8,6 +8,8 @@ import { Usuario } from '../models/Usuario';
 interface Props {
   usuario: Usuario;
   alRegresar: () => void;
+  obligatorio?: boolean;
+  alSalir?: () => void;
 }
 
 export default function CambiarContrasenaView(props: Props) {
@@ -21,8 +23,14 @@ export default function CambiarContrasenaView(props: Props) {
 
   return (
     <ScrollView style={styles.fondo} contentContainerStyle={styles.contenedor}>
-      <Encabezado titulo="Cambiar contraseña" alRegresar={props.alRegresar} />
-      <Text style={styles.ayuda}>{props.usuario.correo}</Text>
+      <Encabezado titulo="Cambiar contraseña" alRegresar={props.obligatorio ? undefined : props.alRegresar} />
+      <Text style={styles.ayuda}>Usuario: {props.usuario.usuario}</Text>
+
+      {props.obligatorio && (
+        <Text style={styles.aviso}>
+          Bienvenido(a), {props.usuario.nombre}. Por seguridad, cambia la contraseña que te dio el administrador antes de continuar.
+        </Text>
+      )}
 
       {campos.map(([etiqueta, valor, alCambiar], i) => (
         <TextInput
@@ -50,6 +58,7 @@ export default function CambiarContrasenaView(props: Props) {
       <Button mode="contained" onPress={vm.guardar} loading={vm.cargando} disabled={vm.cargando}>
         Guardar contraseña
       </Button>
+      {props.obligatorio && <Button mode="text" onPress={props.alSalir}>Cerrar sesión</Button>}
 
       <Portal>
         <Dialog visible={vm.listo} dismissable={false}>
@@ -70,6 +79,7 @@ const styles = StyleSheet.create({
   fondo: { backgroundColor: colores.blanco },
   contenedor: { padding: 24, paddingTop: 50, paddingBottom: 40, gap: 12 },
   ayuda: { color: colores.textoGris, marginLeft: 12 },
+  aviso: { backgroundColor: colores.verdeClaro, color: colores.verde, padding: 12, borderRadius: 10 },
   input: { backgroundColor: colores.gris },
   nota: { fontSize: 12, color: colores.textoGris },
   error: { color: colores.rojo },

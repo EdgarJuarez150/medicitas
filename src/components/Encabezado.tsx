@@ -4,13 +4,13 @@ import { colores } from '../theme';
 
 interface Props {
   titulo: string;
-  alRegresar: () => void;
+  alRegresar?: () => void;
 }
 
 export default function Encabezado({ titulo, alRegresar }: Props) {
   return (
     <View style={styles.encabezado}>
-      <IconButton icon="chevron-left" onPress={alRegresar} />
+      {alRegresar ? <IconButton icon="chevron-left" onPress={alRegresar} /> : <View style={{ width: 12 }} />}
       <Text style={styles.titulo}>{titulo}</Text>
     </View>
   );

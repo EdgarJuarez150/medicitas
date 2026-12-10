@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { cifrar, Usuario } from '../models/Usuario';
 import { cambiarContrasena } from '../models/database';
+import { Usuario } from '../models/Usuario';
 
 const MINIMO = 8;
 
@@ -24,27 +24,15 @@ export default function useCambiarContrasenaViewModel(usuario: Usuario) {
   async function guardar(): Promise<void> {
     const mensaje = validar();
     if (mensaje !== '') return setError(mensaje);
-
     setError('');
     setCargando(true);
-    try {
-      const huellaActual = await cifrar(actual);
-      const huellaNueva = await cifrar(nueva);
-      if (cambiarContrasena(usuario.id, huellaActual, huellaNueva)) {
-        setListo(true);
-      } else {
-        setError('La contraseña actual no es correcta.');
-      }
-    } catch (e) {
-      setError('No se pudo cambiar la contraseña. Intenta de nuevo.');
-    }
+    const errorBD = await cambiarContrasena(usuario.correo, actual, nueva);
     setCargando(false);
+    if (errorBD !== '') return setError(errorBD);
+    setListo(true);
   }
 
-  const cambiar = (set: (texto: string) => void) => (texto: string) => {
-    set(texto);
-    setError('');
-  };
+  const cambiar = (set: (texto: string) => void) => (texto: string) => { set(texto); setError(''); };
 
   return {
     actual, cambiarActual: cambiar(setActual),
