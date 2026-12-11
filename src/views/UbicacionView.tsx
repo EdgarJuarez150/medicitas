@@ -45,6 +45,10 @@ export default function UbicacionView(props: { alRegresar: () => void }) {
         <Text style={styles.dato}>{clinica.direccion}</Text>
         <Text style={styles.etiqueta}>Horario</Text>
         <Text style={styles.dato}>{clinica.horario}</Text>
+        <View style={styles.filaDistancia}>
+          <Text style={styles.distancia}>{vm.buscando ? 'Calculando tu distancia…' : vm.distancia}</Text>
+          {!vm.buscando && <Button compact icon="crosshairs-gps" onPress={vm.calcularDistancia}>Actualizar</Button>}
+        </View>
       </View>
 
       <Button mode="contained" icon="directions" onPress={vm.comoLlegar}>Cómo llegar</Button>
@@ -63,4 +67,6 @@ const styles = StyleSheet.create({
   etiqueta: { color: colores.textoGris, fontSize: 12, marginTop: 10 },
   dato: { fontWeight: 'bold' },
   error: { color: colores.rojo, textAlign: 'center', marginTop: 10 },
+  filaDistancia: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
+  distancia: { flex: 1, color: colores.verde, fontWeight: 'bold' },
 });
