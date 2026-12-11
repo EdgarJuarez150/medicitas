@@ -1,7 +1,8 @@
 import { View, ScrollView, StyleSheet, Platform } from 'react-native';
-import { Text, Button, Icon } from 'react-native-paper';
+import { Text, Button } from 'react-native-paper';
 import useUbicacionViewModel from '../viewmodels/useUbicacionViewModel';
 import Encabezado from '../components/Encabezado';
+import MapaEstatico from '../components/MapaEstatico';
 import { colores } from '../theme';
 
 const Mapas = Platform.OS === 'ios' ? require('react-native-maps') : null;
@@ -33,10 +34,8 @@ export default function UbicacionView(props: { alRegresar: () => void }) {
         </Mapas.default>
       </View>
       ) : (
-        <View style={[styles.marcoMapa, styles.sinMapa]}>
-          <Icon source="map-marker" size={56} color={colores.rojo} />
-          <Text style={styles.dato}>{clinica.nombre}</Text>
-          <Text style={styles.etiqueta}>Toca "Cómo llegar" para ver la ruta en Google Maps</Text>
+        <View style={styles.marcoMapa}>
+          <MapaEstatico latitud={clinica.latitud} longitud={clinica.longitud} alto={320} />
         </View>
       )}
 
@@ -59,7 +58,6 @@ const styles = StyleSheet.create({
   contenedor: { padding: 24, paddingTop: 50, paddingBottom: 40 },
   marcoMapa: { height: 320, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: colores.grisBorde },
   mapa: { flex: 1 },
-  sinMapa: { height: 200, alignItems: 'center', justifyContent: 'center', backgroundColor: colores.gris, gap: 4 },
   tarjeta: { backgroundColor: colores.gris, borderRadius: 12, padding: 16, marginVertical: 16 },
   nombre: { fontSize: 18, fontWeight: 'bold' },
   etiqueta: { color: colores.textoGris, fontSize: 12, marginTop: 10 },

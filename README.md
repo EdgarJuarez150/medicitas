@@ -15,7 +15,7 @@ App móvil para administrar las citas de un consultorio pequeño: agenda por doc
 2. Si el celular lo pide, permite **instalar apps de fuentes desconocidas** para el navegador.
 3. Abre **MediCitas** y entra con tu usuario (ver *Primer uso*).
 
-Requisitos: Android 7.0 o superior, conexión a internet y permitir notificaciones (para los recordatorios). El APK no funciona en iPhone; ahí se usa Expo Go (ver abajo). En Android la pantalla de Ubicación no muestra el mapa: el botón **Cómo llegar** abre Google Maps con la ruta.
+Requisitos: Android 7.0 o superior, conexión a internet y permitir notificaciones (para los recordatorios). El APK no funciona en iPhone; ahí se usa Expo Go (ver abajo). En Android el mapa de Ubicación se dibuja con el mapa de calles de Esri (no necesita clave de Google Maps); el botón **Cómo llegar** abre Google Maps con la ruta.
 
 ## Requisitos (para correr el código)
 
